@@ -8,6 +8,9 @@ export default defineConfig({
   description:
     "Stevanus Satria is a Senior Product Manager at Airwallex with 8+ years of experience in B2B SaaS, fintech, frontend development, and product management. Explore his projects, experience, and professional journey.",
   lang: "en-US",
+  sitemap: {
+    hostname: "https://www.stevanussatria.com",
+  },
   head: [
     // Favicon
     [
