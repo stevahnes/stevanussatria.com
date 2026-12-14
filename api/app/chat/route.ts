@@ -7,6 +7,44 @@ import { SITE_CONTEXT } from "../../src/context";
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
 
+
+// ---------------------------------------------------------------------------
+// Rate limiting (best-effort, in-memory)
+//
+// Serverless instances are ephemeral and may run in parallel, so this is a
+// speed bump against casual abuse rather than a hard guarantee. For strict
+// limits, back this with Upstash Redis / Vercel KV.
+// ---------------------------------------------------------------------------
+
+const CHAT_LIMIT = 20; // requests per IP per window
+const CHAT_WINDOW_MS = 10 * 60 * 1000;
+const EMAIL_LIMIT = 5; // emails per window, across all visitors
+const EMAIL_WINDOW_MS = 60 * 60 * 1000;
+const MAX_MESSAGES = 20;
+const MAX_TOTAL_CHARS = 8000;
+
+const chatHits = new Map<string, number[]>();
+let emailHits: number[] = [];
+
+function isRateLimited(
+  hits: number[],
+  limit: number,
+  windowMs: number,
+  now: number,
+): boolean {
+  const recent = hits.filter((ts) => now - ts < windowMs);
+  hits.length = 0;
+  hits.push(...recent);
+  if (recent.length >= limit) return true;
+  hits.push(now);
+  return false;
+}
+
+function clientIp(req: NextRequest): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  return forwarded?.split(",")[0]?.trim() || "unknown";
+}
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -33,6 +71,12 @@ const sendEmailTool = tool({
     senderEmail: z.string().email().describe("Email address of the visitor"),
   }),
   execute: async ({ subject, content, senderName, senderEmail }) => {
+    if (isRateLimited(emailHits, EMAIL_LIMIT, EMAIL_WINDOW_MS, Date.now())) {
+      return {
+        success: false,
+        error: "Too many messages sent recently. Please try again later.",
+      };
+    }
     try {
       const { data, error } = await resend.emails.send({
         from: "Advocado <advocado@stevanussatria.com>",
@@ -63,7 +107,25 @@ const sendEmailTool = tool({
 // ---------------------------------------------------------------------------
 
 export async function POST(req: NextRequest) {
+  const ip = clientIp(req);
+  const hits = chatHits.get(ip) ?? [];
+  chatHits.set(ip, hits);
+  if (isRateLimited(hits, CHAT_LIMIT, CHAT_WINDOW_MS, Date.now())) {
+    return new Response("Too many requests. Please try again later.", {
+      status: 429,
+      headers: { "Retry-After": "600" },
+    });
+  }
+
   const { messages } = await req.json();
+  if (
+    !Array.isArray(messages) ||
+    messages.length === 0 ||
+    messages.length > MAX_MESSAGES ||
+    JSON.stringify(messages).length > MAX_TOTAL_CHARS
+  ) {
+    return new Response("Invalid request.", { status: 400 });
+  }
 
   const result = streamText({
     model: openai(process.env.OPENAI_MODEL || "gpt-5.4-mini"),
@@ -71,6 +133,7 @@ export async function POST(req: NextRequest) {
     messages,
     tools: { send_email: sendEmailTool },
     maxSteps: 5,
+    maxTokens: 500,
     onError: (err) => {
       console.error("Error in Advocado chat:", err);
     },
