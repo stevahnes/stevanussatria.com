@@ -64,9 +64,6 @@ features:
   - icon: { src: /apple.webp }
     title: Jean
     details: Apple iPhone 13 Pro Max
-  - icon: { src: /ringconn.webp }
-    title: Onyx
-    details: RingConn Gen 2
   - icon: { src: /garmin.webp }
     title: Pulse
     details: Garmin HRM Dual
