@@ -21,13 +21,13 @@ coverage:
           - api
     patch:
       default:
-        target: auto
+        target: 80%
       frontend:
-        target: auto
+        target: 80%
         flags:
           - frontend
       api:
-        target: auto
+        target: 80%
         flags:
           - api
 
@@ -52,7 +52,7 @@ component_management:
           target: 80%
           threshold: 2%
         - type: patch
-          target: auto
+          target: 80%
     - component_id: api
       name: API
       paths:
@@ -62,7 +62,7 @@ component_management:
           target: 80%
           threshold: 2%
         - type: patch
-          target: auto
+          target: 80%
 
 comment:
   layout: "reach,diff,flags,components,files"
