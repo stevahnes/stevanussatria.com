@@ -183,6 +183,7 @@ export default defineConfig({
       { text: "Home", link: "/" },
       { text: "Resume", link: "/resume" },
       { text: "Projects", link: "/projects" },
+      { text: "Case Studies", link: "/case-studies/" },
       { text: "Milestones", link: "/milestones" },
       { text: "Recommendations", link: "/recommendations" },
       {
@@ -204,6 +205,18 @@ export default defineConfig({
     ],
 
     sidebar: {
+      "/case-studies/": [
+        {
+          text: "Case Studies",
+          items: [
+            { text: "Overview", link: "/case-studies/" },
+            {
+              text: "Shopify Additional Payments",
+              link: "/case-studies/airwallex-payments",
+            },
+          ],
+        },
+      ],
       "/projects/": [
         {
           text: "Vulcan's Fixes",

@@ -15,9 +15,11 @@ const SUMMARIZE_FILES = [
   "/bookshelf.md",
 ];
 
-function stripNoise(content: string): string {
+export function stripNoise(content: string): string {
+  // Remove YAML frontmatter
+  let cleaned = content.replace(/^---\n[\s\S]*?\n---\n/, "");
   // Remove fenced code blocks
-  let cleaned = content
+  cleaned = cleaned
     .replace(/```[\s\S]*?```/g, "")
     // Remove image markdown
     .replace(/!\[.*?\]\(.*?\)/g, "")
@@ -70,10 +72,15 @@ ${content}`,
   return `## ${filename}\n\n${text}`;
 }
 
-async function main() {
-  const docsDir = path.join(__dirname, "../../frontend/docs");
+export function sectionHeading(docsDir: string, file: string): string {
+  // Use the docs-relative path so nested index pages stay distinct,
+  // e.g. "case-studies/index" instead of a second bare "index".
+  return path.relative(docsDir, file).replace(/\.md$/, "");
+}
 
-  // --- 1. Ingest regular files ---
+export async function collectRegularSections(
+  docsDir: string,
+): Promise<string[]> {
   const regularFiles = await glob("**/*.md", {
     cwd: docsDir,
     absolute: true,
@@ -87,12 +94,21 @@ async function main() {
     ],
   });
 
-  const ingestedSections = regularFiles.map((f) => {
+  return regularFiles.sort().map((f) => {
     const content = stripNoise(fs.readFileSync(f, "utf-8"));
-    return `## ${path.basename(f, ".md")}\n\n${content}`;
+    return `## ${sectionHeading(docsDir, f)}\n\n${content}`;
   });
+}
 
-  console.log(`Ingested ${regularFiles.length} regular files.`);
+async function main() {
+  const docsDir = path.join(__dirname, "../../frontend/docs");
+
+  // --- 1. Ingest regular files ---
+  // The glob covers every docs page by pattern, including
+  // case-studies/index.md and future case-studies/*.md breakdowns.
+  const ingestedSections = await collectRegularSections(docsDir);
+
+  console.log(`Ingested ${ingestedSections.length} regular files.`);
 
   // --- 2. Summarize special files ---
   const summarizeTargets = await glob(
@@ -127,8 +143,10 @@ async function main() {
   );
 
   console.log(
-    `\nDone. ${regularFiles.length} ingested + ${summarizedSections.length} summarized → context.ts`,
+    `\nDone. ${ingestedSections.length} ingested + ${summarizedSections.length} summarized → context.ts`,
   );
 }
 
-main();
+if (process.argv[1]?.endsWith("ingest.ts")) {
+  main();
+}
