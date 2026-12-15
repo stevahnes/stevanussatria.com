@@ -74,10 +74,15 @@ async function summarizeFile(
   return `## ${filename}\n\n${text}`;
 }
 
-async function main() {
-  const docsDir = path.join(__dirname, "../../frontend/docs");
+export function sectionHeading(docsDir: string, file: string): string {
+  // Use the docs-relative path so nested index pages stay distinct,
+  // e.g. "case-studies/index" instead of a second bare "index".
+  return path.relative(docsDir, file).replace(/\.md$/, "");
+}
 
-  // --- 1. Ingest regular files ---
+export async function collectRegularSections(
+  docsDir: string,
+): Promise<string[]> {
   const regularFiles = await glob("**/*.md", {
     cwd: docsDir,
     absolute: true,
@@ -91,12 +96,28 @@ async function main() {
     ],
   });
 
-  const ingestedSections = regularFiles.map((f) => {
-    const content = stripNoise(fs.readFileSync(f, "utf-8"));
-    return `## ${path.basename(f, ".md")}\n\n${content}`;
+  return regularFiles.sort().map((f) => {
+    // Strip YAML frontmatter before noise removal so nested pages
+    // do not leak title/description metadata into the context.
+    const content = stripNoise(
+      fs.readFileSync(f, "utf-8").replace(/^---\n[\s\S]*?\n---\n/, ""),
+    );
+    return `## ${sectionHeading(docsDir, f)}\n\n${content}`;
   });
+}
 
-  console.log(`Ingested ${regularFiles.length} regular files.`);
+export async function runIngest(
+  docsDir: string,
+  outputPath: string,
+  summarize: (filename: string, content: string) => Promise<string> =
+    summarizeFile,
+): Promise<void> {
+  // --- 1. Ingest regular files ---
+  // The glob covers every docs page by pattern, including
+  // case-studies/index.md and future case-studies/*.md breakdowns.
+  const ingestedSections = await collectRegularSections(docsDir);
+
+  console.log(`Ingested ${ingestedSections.length} regular files.`);
 
   // --- 2. Summarize special files ---
   const summarizeTargets = await glob(
@@ -117,7 +138,7 @@ async function main() {
     }
 
     console.log(`  Summarizing ${filename}...`);
-    const summary = await summarizeFile(filename, raw);
+    const summary = await summarize(filename, raw);
     summarizedSections.push(summary);
   }
 
@@ -126,15 +147,18 @@ async function main() {
   const context = allSections.join("\n\n---\n\n");
 
   fs.writeFileSync(
-    path.join(__dirname, "../src/context.ts"),
+    outputPath,
     `export const SITE_CONTEXT = ${JSON.stringify(context)};\n`,
   );
 
   console.log(
-    `\nDone. ${regularFiles.length} ingested + ${summarizedSections.length} summarized → context.ts`,
+    `\nDone. ${ingestedSections.length} ingested + ${summarizedSections.length} summarized → context.ts`,
   );
 }
 
 if (process.argv[1]?.endsWith("ingest.ts")) {
-  main();
+  runIngest(
+    path.join(__dirname, "../../frontend/docs"),
+    path.join(__dirname, "../src/context.ts"),
+  );
 }
