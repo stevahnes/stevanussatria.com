@@ -6,7 +6,10 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "ingest": "npx tsx scripts/ingest.ts"
+    "ingest": "tsx scripts/ingest.ts",
+    "test": "tsx --test \"src/**/*.test.ts\" \"src/**/*.test.mjs\" \"scripts/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "test:coverage": "c8 npm test"
   },
   "dependencies": {
     "@ai-sdk/openai": "^1.3.24",
@@ -20,6 +23,34 @@
   "devDependencies": {
     "@types/node": "^20",
     "@types/react": "^19",
+    "c8": "^12.0.0",
+    "tsx": "^4.23.16",
     "typescript": "^5"
+  },
+  "c8": {
+    "all": true,
+    "src": [
+      "."
+    ],
+    "include": [
+      "app/**/*.ts",
+      "src/**/*.ts",
+      "scripts/**/*.ts",
+      "next.config.ts"
+    ],
+    "exclude": [
+      "**/*.test.ts",
+      "**/*.test.mjs",
+      "src/context.ts"
+    ],
+    "extension": [
+      ".ts",
+      ".mjs"
+    ],
+    "reporter": [
+      "text",
+      "lcov"
+    ],
+    "reports-dir": "coverage"
   }
 }

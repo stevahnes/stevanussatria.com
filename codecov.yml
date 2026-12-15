@@ -1,3 +1,7 @@
+codecov:
+  notify:
+    after_n_builds: 2
+
 coverage:
   range: 60..80
   round: down
@@ -11,19 +15,57 @@ coverage:
         target: 80%
         flags:
           - frontend
+      api:
+        target: 80%
+        flags:
+          - api
     patch:
       default:
-        target: auto
+        target: 80%
+      frontend:
+        target: 80%
+        flags:
+          - frontend
+      api:
+        target: 80%
+        flags:
+          - api
 
 flags:
   frontend:
     paths:
-      - frontend/docs/components/
-      - frontend/docs/.vitepress/theme/components/
+      - frontend/
+    carryforward: false
+  api:
+    paths:
+      - api/
     carryforward: false
 
+component_management:
+  individual_components:
+    - component_id: frontend
+      name: Frontend
+      paths:
+        - frontend/**
+      statuses:
+        - type: project
+          target: 80%
+          threshold: 2%
+        - type: patch
+          target: 80%
+    - component_id: api
+      name: API
+      paths:
+        - api/**
+      statuses:
+        - type: project
+          target: 80%
+          threshold: 2%
+        - type: patch
+          target: 80%
+
 comment:
-  layout: "reach,diff,flags,files"
+  layout: "reach,diff,flags,components,files"
   behavior: default
   require_changes: false
   require_base: false
