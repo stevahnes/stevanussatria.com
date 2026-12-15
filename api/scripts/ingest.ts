@@ -106,9 +106,12 @@ export async function collectRegularSections(
   });
 }
 
-async function main() {
-  const docsDir = path.join(__dirname, "../../frontend/docs");
-
+export async function runIngest(
+  docsDir: string,
+  outputPath: string,
+  summarize: (filename: string, content: string) => Promise<string> =
+    summarizeFile,
+): Promise<void> {
   // --- 1. Ingest regular files ---
   // The glob covers every docs page by pattern, including
   // case-studies/index.md and future case-studies/*.md breakdowns.
@@ -135,7 +138,7 @@ async function main() {
     }
 
     console.log(`  Summarizing ${filename}...`);
-    const summary = await summarizeFile(filename, raw);
+    const summary = await summarize(filename, raw);
     summarizedSections.push(summary);
   }
 
@@ -144,7 +147,7 @@ async function main() {
   const context = allSections.join("\n\n---\n\n");
 
   fs.writeFileSync(
-    path.join(__dirname, "../src/context.ts"),
+    outputPath,
     `export const SITE_CONTEXT = ${JSON.stringify(context)};\n`,
   );
 
@@ -154,5 +157,8 @@ async function main() {
 }
 
 if (process.argv[1]?.endsWith("ingest.ts")) {
-  main();
+  runIngest(
+    path.join(__dirname, "../../frontend/docs"),
+    path.join(__dirname, "../src/context.ts"),
+  );
 }
