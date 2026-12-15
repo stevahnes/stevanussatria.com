@@ -139,6 +139,8 @@ export default defineConfig({
             "https://www.researchgate.net/profile/Stevanus-Satria",
             "https://www.strava.com/athletes/18347400",
             "https://soundcloud.com/stevanus-satria",
+            "https://www.figma.com/@stevahnes",
+            "https://steamcommunity.com/id/stevahnes",
           ],
           knowsAbout: [
             "Product Management",
