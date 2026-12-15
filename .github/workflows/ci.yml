@@ -75,3 +75,35 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run docs:build
+
+  api-test:
+    name: API Test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:coverage
+      - name: Fix coverage paths for monorepo
+        run: sed -i '/^SF:api\//!s|^SF:|SF:api/|' coverage/lcov.info
+
+      # Skip Codecov upload on Dependabot PRs to prevent token/permission failures
+      - name: Upload API coverage to Codecov
+        if: github.actor != 'dependabot[bot]'
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./api/coverage/lcov.info
+          flags: api
+          fail_ci_if_error: true
