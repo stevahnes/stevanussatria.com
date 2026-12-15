@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import path from "path";
 import test from "node:test";
-import { collectRegularSections, sectionHeading, stripNoise } from "./ingest";
+import { collectRegularSections, sectionHeading } from "./ingest";
 
 const docsDir = path.join(__dirname, "../../frontend/docs");
 
@@ -20,9 +20,12 @@ test("section headings use docs-relative paths", () => {
   );
 });
 
-test("stripNoise removes frontmatter and scripts", () => {
-  const cleaned = stripNoise(
-    "---\ntitle: Test\n---\n\nHello<script>alert(1)</script> world",
+test("collected sections strip frontmatter and scripts", async () => {
+  const sections = await collectRegularSections(docsDir);
+  const breakdown = sections.find((s) =>
+    s.startsWith("## case-studies/airwallex-payments"),
   );
-  assert.equal(cleaned, "Hello world");
+  assert.ok(breakdown);
+  assert.doesNotMatch(breakdown, /^title:/m);
+  assert.doesNotMatch(breakdown, /<script/i);
 });

@@ -16,10 +16,8 @@ const SUMMARIZE_FILES = [
 ];
 
 export function stripNoise(content: string): string {
-  // Remove YAML frontmatter
-  let cleaned = content.replace(/^---\n[\s\S]*?\n---\n/, "");
   // Remove fenced code blocks
-  cleaned = cleaned
+  let cleaned = content
     .replace(/```[\s\S]*?```/g, "")
     // Remove image markdown
     .replace(/!\[.*?\]\(.*?\)/g, "")
@@ -49,13 +47,8 @@ export function stripNoise(content: string): string {
   return cleaned.replace(/\n{3,}/g, "\n\n").trim();
 }
 
-async function summarizeFile(
-  filename: string,
-  content: string,
-): Promise<string> {
-  const { text } = await generateText({
-    model: openai(process.env.OPENAI_INGEST_MODEL || "gpt-5.4-mini"),
-    prompt: `You are helping build context for a personal portfolio chatbot about Stevanus Satria (Steve).
+export function buildSummaryPrompt(filename: string, content: string): string {
+  return `You are helping build context for a personal portfolio chatbot about Stevanus Satria (Steve).
 
 Below is the raw content of the file "${filename}" from his portfolio site.
 
@@ -66,7 +59,16 @@ Summarize this into clean, natural prose that a chatbot could use to answer visi
 - Keep it concise — a few short paragraphs at most
 
 Raw content:
-${content}`,
+${content}`;
+}
+
+async function summarizeFile(
+  filename: string,
+  content: string,
+): Promise<string> {
+  const { text } = await generateText({
+    model: openai(process.env.OPENAI_INGEST_MODEL || "gpt-5.4-mini"),
+    prompt: buildSummaryPrompt(filename, content),
   });
 
   return `## ${filename}\n\n${text}`;
@@ -95,7 +97,11 @@ export async function collectRegularSections(
   });
 
   return regularFiles.sort().map((f) => {
-    const content = stripNoise(fs.readFileSync(f, "utf-8"));
+    // Strip YAML frontmatter before noise removal so nested pages
+    // do not leak title/description metadata into the context.
+    const content = stripNoise(
+      fs.readFileSync(f, "utf-8").replace(/^---\n[\s\S]*?\n---\n/, ""),
+    );
     return `## ${sectionHeading(docsDir, f)}\n\n${content}`;
   });
 }
