@@ -15,9 +15,6 @@ head:
     - property: og:type
       content: website
   - - meta
-    - property: og:url
-      content: https://stevanussatria.com/skyline
-  - - meta
     - name: twitter:title
       content: "Skyline"
   - - meta
@@ -26,9 +23,6 @@ head:
   - - meta
     - name: twitter:card
       content: summary_large_image
-  - - link
-    - rel: canonical
-      href: https://stevanussatria.com/skyline
 ---
 
 <script setup lang="ts">

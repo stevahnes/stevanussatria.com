@@ -1,0 +1,15 @@
+# Stevanus Satria
+
+> Senior Product Manager at Airwallex in Singapore, with 8+ years across B2B SaaS, fintech, product management and frontend development. Previously Workato, Shopee and Amadeus. Builds AI tools and Figma plugins (40k+ users).
+
+## Pages
+- [Home](https://www.stevanussatria.com/): profile, background and Advocado, an AI assistant who can email Steve on a visitor's behalf
+- [Resume](https://www.stevanussatria.com/resume.html): experience and education
+- [Projects](https://www.stevanussatria.com/projects.html): side projects and open source
+- [Milestones](https://www.stevanussatria.com/milestones.html): career and life timeline
+- [Recommendations](https://www.stevanussatria.com/recommendations.html): what colleagues say
+- [AMA](https://www.stevanussatria.com/ama.html): ask Steve anything via Advocado
+
+## Elsewhere
+- LinkedIn: https://www.linkedin.com/in/stevanussatria
+- GitHub: https://github.com/stevahnes

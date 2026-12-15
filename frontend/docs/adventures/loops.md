@@ -15,9 +15,6 @@ head:
     - property: og:type
       content: website
   - - meta
-    - property: og:url
-      content: https://stevanussatria.com/loops
-  - - meta
     - name: twitter:title
       content: "Loops"
   - - meta
@@ -26,9 +23,6 @@ head:
   - - meta
     - name: twitter:card
       content: summary_large_image
-  - - link
-    - rel: canonical
-      href: https://stevanussatria.com/loops
 ---
 
 <script setup lang="ts">

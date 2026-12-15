@@ -66,11 +66,10 @@ export default defineConfig({
           "Senior Product Manager at Airwallex with 8+ years of experience in B2B SaaS, fintech, frontend development, and product management.",
       },
     ],
-    ["meta", { property: "og:image", content: "https://stevanussatria.com/me.webp" }],
+    ["meta", { property: "og:image", content: "https://www.stevanussatria.com/me.webp" }],
     ["meta", { property: "og:image:width", content: "1200" }],
     ["meta", { property: "og:image:height", content: "630" }],
     ["meta", { property: "og:image:alt", content: "Stevanus Satria - Product Manager" }],
-    ["meta", { property: "og:url", content: "https://stevanussatria.com" }],
     ["meta", { property: "og:locale", content: "en_US" }],
 
     // Twitter Card
@@ -86,7 +85,7 @@ export default defineConfig({
           "Senior Product Manager at Airwallex with 8+ years of experience in B2B SaaS, fintech, frontend development, and product management.",
       },
     ],
-    ["meta", { name: "twitter:image", content: "https://stevanussatria.com/me.webp" }],
+    ["meta", { name: "twitter:image", content: "https://www.stevanussatria.com/me.webp" }],
     ["meta", { name: "twitter:image:alt", content: "Stevanus Satria - Product Manager" }],
 
     // Additional SEO
@@ -101,8 +100,6 @@ export default defineConfig({
     ["meta", { name: "viewport", content: "width=device-width, initial-scale=1" }],
     ["meta", { name: "format-detection", content: "telephone=no" }],
 
-    // Canonical URL
-    ["link", { rel: "canonical", href: "https://stevanussatria.com" }],
 
     // Preload LCP hero image
     [
@@ -131,12 +128,12 @@ export default defineConfig({
           jobTitle: "Senior Product Manager",
           worksFor: {
             "@type": "Organization",
-            name: "Workato",
+            name: "Airwallex",
           },
           description:
             "Senior Product Manager with 8+ years of experience in B2B SaaS, frontend development, and product management",
-          url: "https://stevanussatria.com",
-          image: "https://stevanussatria.com/me.webp",
+          url: "https://www.stevanussatria.com",
+          image: "https://www.stevanussatria.com/me.webp",
           sameAs: [
             "https://www.linkedin.com/in/stevanussatria",
             "https://github.com/stevahnes",
@@ -160,6 +157,27 @@ export default defineConfig({
     // ["script", { async: true, src: "https://www.googletagmanager.com/gtag/js?id=GA_MEASUREMENT_ID" }],
     // ["script", { innerHTML: "window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'GA_MEASUREMENT_ID');" }],
   ],
+
+  transformHead({ pageData }) {
+    const path = pageData.relativePath
+      .replace(/index\.md$/, "")
+      .replace(/\.md$/, ".html");
+    const url = `https://www.stevanussatria.com/${path}`;
+    const title = pageData.title
+      ? `${pageData.title} | Stevanus Satria`
+      : "Stevanus Satria";
+    const description =
+      pageData.description ||
+      "Senior Product Manager at Airwallex with 8+ years of experience in B2B SaaS, fintech, frontend development, and product management.";
+    return [
+      ["link", { rel: "canonical", href: url }],
+      ["meta", { property: "og:url", content: url }],
+      ["meta", { property: "og:title", content: title }],
+      ["meta", { property: "og:description", content: description }],
+      ["meta", { name: "twitter:title", content: title }],
+      ["meta", { name: "twitter:description", content: description }],
+    ];
+  },
   themeConfig: {
     logo: "/small-logo-no-bg.webp",
     nav: [

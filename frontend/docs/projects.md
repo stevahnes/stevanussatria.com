@@ -14,12 +14,6 @@ head:
   - - meta
     - property: og:type
       content: website
-  - - meta
-    - property: og:url
-      content: https://stevanussatria.com/projects
-  - - link
-    - rel: canonical
-      href: https://stevanussatria.com/projects
 
 features:
   - icon:
