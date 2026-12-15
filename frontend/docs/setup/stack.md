@@ -45,7 +45,7 @@ features:
     details: Your on-call assistant for specs, code, and clever replies.
   - icon: { src: /muse.svg, alt: Muse Personal AI Agent }
     title: Muse
-    details: My personal AI agent. Briefings, site fixes, and PRs while I am on my phone.
+    details: My personal AI agent, on call for briefings, site fixes, and PRs from my phone.
   - icon: { src: /claude.webp, alt: Claude AI Assistant }
     title: Claude
     details: Elegant answers with a sprinkle of empathy.
