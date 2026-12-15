@@ -100,7 +100,6 @@ export default defineConfig({
     ["meta", { name: "viewport", content: "width=device-width, initial-scale=1" }],
     ["meta", { name: "format-detection", content: "telephone=no" }],
 
-
     // Preload LCP hero image
     [
       "link",
@@ -159,13 +158,9 @@ export default defineConfig({
   ],
 
   transformHead({ pageData }) {
-    const path = pageData.relativePath
-      .replace(/index\.md$/, "")
-      .replace(/\.md$/, ".html");
+    const path = pageData.relativePath.replace(/index\.md$/, "").replace(/\.md$/, ".html");
     const url = `https://www.stevanussatria.com/${path}`;
-    const title = pageData.title
-      ? `${pageData.title} | Stevanus Satria`
-      : "Stevanus Satria";
+    const title = pageData.title ? `${pageData.title} | Stevanus Satria` : "Stevanus Satria";
     const description =
       pageData.description ||
       "Senior Product Manager at Airwallex with 8+ years of experience in B2B SaaS, fintech, frontend development, and product management.";
