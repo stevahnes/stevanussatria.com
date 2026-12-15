@@ -29,12 +29,12 @@ head:
 
 At Airwallex, I work on payment plugins and integrations as a Senior Product Manager. The job is not just to add platforms. It is to expand coverage, then drive adoption on the platforms merchants already use.
 
-| Result                           | Proof                                                                 |
-| -------------------------------- | --------------------------------------------------------------------- |
-| E-commerce platform integrations | Expanded from **5 to 7**                                              |
-| Additional Payments              | **$2M** volume processed across **150 merchants** in **6 months**     |
-| PrestaShop                       | **$0 to $500K** volume processed in **6 months**                      |
-| Salesforce Commerce Cloud        | Cartridge launched, opening a channel of **700+ large merchants**     |
+| Result                           | Proof                                                             |
+| -------------------------------- | ----------------------------------------------------------------- |
+| E-commerce platform integrations | Expanded from **5 to 7**                                          |
+| Additional Payments              | **$2M** volume processed across **150 merchants** in **6 months** |
+| PrestaShop                       | **$0 to $500K** volume processed in **6 months**                  |
+| Salesforce Commerce Cloud        | Cartridge launched, opening a channel of **700+ large merchants** |
 
 ## The problem
 
