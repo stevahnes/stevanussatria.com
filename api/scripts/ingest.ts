@@ -15,7 +15,7 @@ const SUMMARIZE_FILES = [
   "/bookshelf.md",
 ];
 
-function stripNoise(content: string): string {
+export function stripNoise(content: string): string {
   // Remove fenced code blocks
   let cleaned = content
     .replace(/```[\s\S]*?```/g, "")
@@ -47,13 +47,8 @@ function stripNoise(content: string): string {
   return cleaned.replace(/\n{3,}/g, "\n\n").trim();
 }
 
-async function summarizeFile(
-  filename: string,
-  content: string,
-): Promise<string> {
-  const { text } = await generateText({
-    model: openai(process.env.OPENAI_INGEST_MODEL || "gpt-5.4-mini"),
-    prompt: `You are helping build context for a personal portfolio chatbot about Stevanus Satria (Steve).
+export function buildSummaryPrompt(filename: string, content: string): string {
+  return `You are helping build context for a personal portfolio chatbot about Stevanus Satria (Steve).
 
 Below is the raw content of the file "${filename}" from his portfolio site.
 
@@ -64,7 +59,16 @@ Summarize this into clean, natural prose that a chatbot could use to answer visi
 - Keep it concise — a few short paragraphs at most
 
 Raw content:
-${content}`,
+${content}`;
+}
+
+async function summarizeFile(
+  filename: string,
+  content: string,
+): Promise<string> {
+  const { text } = await generateText({
+    model: openai(process.env.OPENAI_INGEST_MODEL || "gpt-5.4-mini"),
+    prompt: buildSummaryPrompt(filename, content),
   });
 
   return `## ${filename}\n\n${text}`;
@@ -131,4 +135,6 @@ async function main() {
   );
 }
 
-main();
+if (process.argv[1]?.endsWith("ingest.ts")) {
+  main();
+}
