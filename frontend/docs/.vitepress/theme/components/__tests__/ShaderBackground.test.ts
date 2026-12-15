@@ -475,7 +475,7 @@ describe("ShaderBackground (WebGL lifecycle)", () => {
   });
 
   it("pauses when hidden/off-screen and resumes when visible", async () => {
-    let ioCallback: IntersectionObserverCallback | null = null;
+    let ioCallback: IntersectionObserverCallback = () => {};
     const origIO = window.IntersectionObserver;
     window.IntersectionObserver = class {
       constructor(cb: IntersectionObserverCallback) {
