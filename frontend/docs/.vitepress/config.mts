@@ -141,6 +141,8 @@ export default defineConfig({
             "https://soundcloud.com/stevanus-satria",
             "https://www.figma.com/@stevahnes",
             "https://steamcommunity.com/id/stevahnes",
+            "https://www.instagram.com/stevahnes",
+            "https://www.facebook.com/stevahnes",
           ],
           knowsAbout: [
             "Product Management",
