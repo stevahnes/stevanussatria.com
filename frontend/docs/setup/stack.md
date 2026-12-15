@@ -43,6 +43,9 @@ features:
   - icon: { dark: "/chatgpt-dark.webp", light: "/chatgpt-light.webp", alt: ChatGPT AI Assistant }
     title: ChatGPT
     details: Your on-call assistant for specs, code, and clever replies.
+  - icon: { src: /muse.webp, alt: Muse Personal AI Agent }
+    title: Muse
+    details: My chief of staff, minus the staff.
   - icon: { src: /claude.webp, alt: Claude AI Assistant }
     title: Claude
     details: Elegant answers with a sprinkle of empathy.
