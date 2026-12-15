@@ -5,16 +5,46 @@
       "url": [
         "http://localhost/",
         "http://localhost/projects.html",
-        "http://localhost/resume.html"
+        "http://localhost/projects/portfolio-wordpress.html",
+        "http://localhost/projects/vulcan-fixes.html",
+        "http://localhost/resume.html",
+        "http://localhost/milestones.html",
+        "http://localhost/recommendations.html",
+        "http://localhost/ama.html",
+        "http://localhost/bookshelf.html",
+        "http://localhost/adventures/loops.html",
+        "http://localhost/adventures/skyline.html",
+        "http://localhost/setup/gear.html",
+        "http://localhost/setup/stack.html"
       ],
       "numberOfRuns": 1
     },
     "assert": {
       "assertions": {
-        "categories:performance": ["warn", { "minScore": 0.8 }],
-        "categories:accessibility": ["warn", { "minScore": 0.9 }],
-        "categories:best-practices": ["warn", { "minScore": 0.9 }],
-        "categories:seo": ["warn", { "minScore": 0.9 }]
+        "categories:performance": [
+          "warn",
+          {
+            "minScore": 0.8
+          }
+        ],
+        "categories:accessibility": [
+          "warn",
+          {
+            "minScore": 0.9
+          }
+        ],
+        "categories:best-practices": [
+          "warn",
+          {
+            "minScore": 0.9
+          }
+        ],
+        "categories:seo": [
+          "warn",
+          {
+            "minScore": 0.9
+          }
+        ]
       }
     },
     "upload": {

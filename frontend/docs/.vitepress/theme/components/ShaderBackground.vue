@@ -497,6 +497,10 @@ function pickInitialShader(): ShaderId {
 const activeShader = ref<ShaderId>(typeof window !== "undefined" ? pickInitialShader() : "aurora");
 
 let animationId: number;
+let isVisible = true;
+let isInViewport = true;
+let visibilityHandler: (() => void) | null = null;
+let io: IntersectionObserver | null = null;
 let gl: WebGLRenderingContext | null = null;
 let currentProgram: WebGLProgram | null = null;
 let themeObserver: MutationObserver | null = null;
@@ -668,9 +672,13 @@ onMounted(() => {
 
     startTime = performance.now();
 
-    const render = () => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const FRAME_INTERVAL = 1000 / 30; // 30fps is indistinguishable for a slow ambient shader
+    let lastFrame = 0;
+
+    const drawFrame = (now: number) => {
       if (!gl || !currentProgram) return;
-      const t = (performance.now() - startTime) / 1000;
+      const t = (now - startTime) / 1000;
       const [cx, cy] = getHeroImageCenter();
       gl.uniform2f(uniformLocs.centerA, cx + 0.01, cy - 0.1);
       gl.uniform2f(uniformLocs.centerB, cx - 0.01, cy);
@@ -678,10 +686,40 @@ onMounted(() => {
       gl.uniform1f(uniformLocs.time, t);
       gl.uniform3f(uniformLocs.bg, ...bgColorUniform.value);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+
+    const render = (now: number) => {
+      if (!isVisible || !isInViewport) return; // paused; resumed by observers below
+      if (now - lastFrame >= FRAME_INTERVAL) {
+        lastFrame = now;
+        drawFrame(now);
+      }
       animationId = requestAnimationFrame(render);
     };
 
-    render();
+    const resume = () => {
+      if (reducedMotion) return;
+      cancelAnimationFrame(animationId);
+      animationId = requestAnimationFrame(render);
+    };
+
+    visibilityHandler = () => {
+      isVisible = !document.hidden;
+      if (isVisible) resume();
+    };
+    document.addEventListener("visibilitychange", visibilityHandler);
+
+    io = new IntersectionObserver(entries => {
+      isInViewport = entries[0]?.isIntersecting ?? true;
+      if (isInViewport) resume();
+    });
+    io.observe(canvas);
+
+    if (reducedMotion) {
+      drawFrame(startTime + 10000); // one static frame
+    } else {
+      render(performance.now());
+    }
   };
 
   if ("requestIdleCallback" in window) {
@@ -700,6 +738,8 @@ onMounted(() => {
 onUnmounted(() => {
   themeObserver?.disconnect();
   ro?.disconnect();
+  io?.disconnect();
+  if (visibilityHandler) document.removeEventListener("visibilitychange", visibilityHandler);
   cancelAnimationFrame(animationId);
   gl = null;
   if (shaderSwitchHandler) {

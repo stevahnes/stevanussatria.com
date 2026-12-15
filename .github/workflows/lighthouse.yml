@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
+  statuses: write
 
 jobs:
   lighthouse:
@@ -34,3 +36,24 @@ jobs:
           configPath: ./.lighthouserc.json
           uploadArtifacts: true
           temporaryPublicStorage: true
+      - name: Comment Lighthouse scores
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('fs');
+            const manifest = JSON.parse(fs.readFileSync('.lighthouseci/manifest.json', 'utf8'));
+            const rows = manifest.filter(r => r.isRepresentativeRun).map(r => {
+              const s = r.summary;
+              const page = new URL(r.url).pathname;
+              const fmt = v => Math.round(v * 100);
+              return `| ${page} | ${fmt(s.performance)} | ${fmt(s.accessibility)} | ${fmt(s['best-practices'])} | ${fmt(s.seo)} |`;
+            });
+            const body = ['<!-- lighthouse-ci -->','## Lighthouse scores','','| Page | Performance | Accessibility | Best Practices | SEO |','|---|---|---|---|---|',...rows].join('\n');
+            const { data: comments } = await github.rest.issues.listComments({ ...context.repo, issue_number: context.issue.number });
+            const existing = comments.find(c => c.body.includes('<!-- lighthouse-ci -->'));
+            if (existing) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            }

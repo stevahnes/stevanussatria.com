@@ -473,4 +473,68 @@ describe("ShaderBackground (WebGL lifecycle)", () => {
 
     expect(sessionStorage.getItem("activeShader")).toBe("keys");
   });
+
+  it("pauses when hidden/off-screen and resumes when visible", async () => {
+    let ioCallback: IntersectionObserverCallback = () => {};
+    const origIO = window.IntersectionObserver;
+    window.IntersectionObserver = class {
+      constructor(cb: IntersectionObserverCallback) {
+        ioCallback = cb;
+      }
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    } as unknown as typeof IntersectionObserver;
+    const origMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn(() => ({ matches: false })) as unknown as typeof window.matchMedia;
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame");
+
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    fireIdleCallbacks();
+    await flushPromises();
+    expect(mockGL.drawArrays).toHaveBeenCalled();
+
+    Object.defineProperty(document, "hidden", { value: true, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Object.defineProperty(document, "hidden", { value: false, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(rafSpy).toHaveBeenCalled();
+
+    ioCallback?.(
+      [{ isIntersecting: false } as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    );
+    ioCallback?.(
+      [{ isIntersecting: true } as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    );
+    expect(rafSpy).toHaveBeenCalled();
+
+    rafSpy.mockRestore();
+    window.IntersectionObserver = origIO;
+    window.matchMedia = origMatchMedia;
+  });
+
+  it("renders one static frame for prefers-reduced-motion", async () => {
+    const origIO = window.IntersectionObserver;
+    window.IntersectionObserver = class {
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    } as unknown as typeof IntersectionObserver;
+    const origMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn(() => ({ matches: true })) as unknown as typeof window.matchMedia;
+
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    fireIdleCallbacks();
+    await flushPromises();
+    expect(mockGL.drawArrays).toHaveBeenCalledTimes(1);
+
+    window.IntersectionObserver = origIO;
+    window.matchMedia = origMatchMedia;
+  });
 });
