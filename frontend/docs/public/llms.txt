@@ -5,6 +5,7 @@
 ## Pages
 - [Home](https://www.stevanussatria.com/): profile, background and Advocado, an AI assistant who can email Steve on a visitor's behalf
 - [Resume](https://www.stevanussatria.com/resume.html): experience and education
+- [Case study: Airwallex payments](https://www.stevanussatria.com/case-studies/airwallex-payments.html): expanding e-commerce integrations from 5 to 7 and scaling Additional Payments to $2M across 150 merchants in 6 months
 - [Projects](https://www.stevanussatria.com/projects.html): side projects and open source
 - [Milestones](https://www.stevanussatria.com/milestones.html): career and life timeline
 - [Recommendations](https://www.stevanussatria.com/recommendations.html): what colleagues say
