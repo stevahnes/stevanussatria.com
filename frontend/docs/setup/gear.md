@@ -15,9 +15,6 @@ head:
     - property: og:type
       content: website
   - - meta
-    - property: og:url
-      content: https://stevanussatria.com/gear
-  - - meta
     - name: twitter:title
       content: "Gear"
   - - meta
@@ -26,9 +23,6 @@ head:
   - - meta
     - name: twitter:card
       content: summary_large_image
-  - - link
-    - rel: canonical
-      href: https://stevanussatria.com/gear
 
 features:
   - icon: { src: /omega.webp }

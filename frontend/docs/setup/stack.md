@@ -14,12 +14,6 @@ head:
   - - meta
     - property: og:type
       content: website
-  - - meta
-    - property: og:url
-      content: https://stevanussatria.com/stack
-  - - link
-    - rel: canonical
-      href: https://stevanussatria.com/stack
 
 features:
   - icon: { src: /sql.webp, alt: SQL Database Query Language }

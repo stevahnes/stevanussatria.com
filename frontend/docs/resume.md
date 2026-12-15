@@ -16,12 +16,6 @@ head:
   - - meta
     - property: og:type
       content: profile
-  - - meta
-    - property: og:url
-      content: https://stevanussatria.com/resume
-  - - link
-    - rel: canonical
-      href: https://stevanussatria.com/resume
 ---
 
 <script setup lang="ts">

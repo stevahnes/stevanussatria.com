@@ -17,9 +17,6 @@ head:
     - property: og:type
       content: website
   - - meta
-    - property: og:url
-      content: https://stevanussatria.com/milestones
-  - - meta
     - name: twitter:title
       content: "Milestones"
   - - meta
@@ -28,9 +25,6 @@ head:
   - - meta
     - name: twitter:card
       content: summary_large_image
-  - - link
-    - rel: canonical
-      href: https://stevanussatria.com/milestones
 ---
 
 <script setup lang="ts">

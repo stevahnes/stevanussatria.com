@@ -16,9 +16,6 @@ head:
     - property: og:type
       content: website
   - - meta
-    - property: og:url
-      content: https://stevanussatria.com/ama
-  - - meta
     - name: twitter:title
       content: "AMA"
   - - meta
@@ -27,9 +24,6 @@ head:
   - - meta
     - name: twitter:card
       content: summary_large_image
-  - - link
-    - rel: canonical
-      href: https://stevanussatria.com/ama
 ---
 
 ## 💬 Welcome to My AMA!

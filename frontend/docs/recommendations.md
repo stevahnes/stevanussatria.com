@@ -18,9 +18,6 @@ head:
     - property: og:type
       content: website
   - - meta
-    - property: og:url
-      content: https://stevanussatria.com/recommendations
-  - - meta
     - name: twitter:title
       content: "Recommendations"
   - - meta
@@ -29,9 +26,6 @@ head:
   - - meta
     - name: twitter:card
       content: summary_large_image
-  - - link
-    - rel: canonical
-      href: https://stevanussatria.com/recommendations
 ---
 
 <script setup lang="ts">
