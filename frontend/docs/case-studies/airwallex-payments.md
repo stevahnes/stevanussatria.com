@@ -23,6 +23,10 @@ head:
       content: https://www.stevanussatria.com/airwallex.webp
 ---
 
+<script setup lang="ts">
+import CaseStudyVisuals from "../components/CaseStudyVisuals.vue";
+</script>
+
 # Coverage means little if checkout sends shoppers elsewhere
 
 **A local payment method only helps if a shopper can use it without leaving checkout.**
@@ -35,6 +39,8 @@ The capability had been unlocked by our strategic partnerships team before I joi
 
 What changed was the sales conversation. It was getting harder to convince clients to use us when shoppers had to redirect away from checkout to pay with alternative payment methods. We could talk about coverage all day. The shopper still had to leave.
 
+<CaseStudyVisuals variant="funnel" />
+
 We prioritised the work just in time for a big APM Monaco deal. They became the flagship premier merchant for Additional Payments. That timing mattered. A flagship merchant turns an abstract checkout improvement into a concrete problem with a name, a deadline, and nowhere to hide.
 
 ## Walk the checkout
@@ -45,6 +51,8 @@ Additional Payments puts multiple local payment methods into Shopify's native ch
 
 That sounds simple because it should feel simple. Most PSPs do not have this. The work was making one app carry the variety underneath without turning checkout into a junk drawer.
 
+<CaseStudyVisuals variant="checkout" />
+
 ## The options on the table
 
 Redirect was never really in contention. It is subpar. Sending a shopper elsewhere to pay is the problem, not a version of the solution.
@@ -53,7 +61,9 @@ The serious alternative was one standalone app per payment method. On paper, tha
 
 In practice, it is maintenance overhead with a nicer name. Every app has to be reviewed, updated, secured, supported, and kept compatible. Multiply that by every method a merchant might want, and the product team spends its life servicing the catalogue instead of improving checkout.
 
-So we built one native app for multiple local payment methods.
+So we built one native app carrying 80+ local payment methods, the tail end included. The old app also carried 80+ methods. The difference was where the shopper met them.
+
+<CaseStudyVisuals variant="architecture" />
 
 That choice aged well. Recent security enforcement required expiring tokens across apps, and we already had to migrate 9 apps. Imagine adding a standalone app for every payment method on top of that. The maintenance bill would have arrived whether we planned for it or not.
 
