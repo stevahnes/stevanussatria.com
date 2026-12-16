@@ -2,17 +2,17 @@
 outline: false
 prev: false
 next: false
-title: "Resume"
-description: "Download Stevanus Satria's professional resume. Product Manager with 8+ years of experience in B2B SaaS, product management, and software engineering."
-keywords: "Stevanus Satria resume, product manager resume, Workato, Shopee, Amadeus, software engineer, B2B SaaS, Singapore, Kellogg, SUTD"
+title: "Resume | Stevanus Satria, Senior Product Manager"
+description: "Stevanus Satria is a Senior Product Manager at Airwallex working on payment plugins, integrations and merchant adoption, with 8+ years across fintech, B2B SaaS and consumer products."
+keywords: "Stevanus Satria resume, senior product manager resume, Airwallex, payments, fintech, payment integrations, Shopify, PrestaShop, Salesforce Commerce Cloud, Workato, Shopee, Amadeus, B2B SaaS, Singapore, Kellogg, SUTD"
 author: "Stevanus Satria"
 head:
   - - meta
     - property: og:title
-      content: "Resume"
+      content: "Resume | Stevanus Satria, Senior Product Manager"
   - - meta
     - property: og:description
-      content: "Download Stevanus Satria's professional resume. Product Manager with 8+ years of experience in B2B SaaS, product management, and software engineering."
+      content: "Stevanus Satria is a Senior Product Manager at Airwallex working on payment plugins, integrations and merchant adoption, with 8+ years across fintech, B2B SaaS and consumer products."
   - - meta
     - property: og:type
       content: profile
@@ -79,11 +79,11 @@ const DownloadResumeButton = defineAsyncComponent({
 
 ## Personal Profile
 
-Product Manager with 8+ years driving growth and innovation in B2B SaaS and consumer products across orchestration, e-commerce, and aviation industries. Proven track record in launching revenue-generating features, modernizing legacy systems, and leading large-scale customer migrations. Skilled in balancing usability, performance, and security while guiding cross-functional teams from vision to execution. Certified Scrum Product Owner, ScrumMaster, and Usability Analyst, with hands-on experience building AI-powered products, architecting scalable systems, and integrating APIs to drive customer impact. Fluent in English, Indonesian, and Malay, with conversational Chinese.
+Senior Product Manager with 8+ years across fintech, B2B SaaS and consumer products, with an engineering background I still build on. At Airwallex I own payment plugins and integrations, expanding coverage and driving merchant adoption. I build to solve concrete customer problems, and measure whether they actually did. Previously Workato connectors and data storage, Shopee buyer-seller chat, and Amadeus airport systems. Fluent in English, Indonesian and Malay, with conversational Chinese.
 
 ## Core Competencies
 
-SQL • NodeJS • Angular • Vue • Typescript • HTML • CSS • Git • JIRA • Cursor • Claude Code • Postman • Figma • API • Agile • Scrum • Product specification • Docs-as-a-code • Design thinking • Project management • Process automation
+Payments and integrations • Platform partnerships • Product strategy • Go-to-market and distribution • API design • SQL • TypeScript • Node.js • Vue • Angular • Figma • Postman • Agile and Scrum • Docs-as-code
 
 ## Work Experience
 
@@ -91,11 +91,10 @@ SQL • NodeJS • Angular • Vue • Typescript • HTML • CSS • Git • J
 
 **Senior Product Manager** | Singapore | October 2025 – Present
 
-- Expanded e-commerce platform integrations coverage from 5 to 7, boosting competitiveness against key competitors.
-- Scaled Airwallex Additional Payments adoption to $2M volume processed across 150 merchants in 6 months.
-- Pioneered Airwallex's payments ecosystem model through OpenTable, establishing reusable blueprint for future partnerships.
-- Scaled Airwallex Global Payments for PrestaShop from 0 to $500K volume processed in 6 months.
-- Launched Salesforce Commerce Cloud cartridge, opening a new enterprise channel of 700+ large merchants.
+- Led Shopify Additional Payments, bringing 80+ local payment methods into native checkout through one app, not redirects or an app per method, a capability most PSPs do not have. Reached $2M across 150 merchants in 6 months, with APM Monaco as flagship merchant.
+- Expanded e-commerce integration coverage from 5 to 7 platforms with the PrestaShop official module and Salesforce Commerce Cloud cartridge. Scaled PrestaShop from 0 to $500K processed in 6 months.
+- Launched OpenTable reservation payments, Airwallex's first non-e-commerce vertical, live across 8 markets and a reusable blueprint for partner-led distribution.
+- Own coverage and adoption strategy for payment plugins, focused on distribution: merchants actually using what we build, not just listing it.
 
 ### Workato
 
@@ -104,7 +103,7 @@ SQL • NodeJS • Angular • Vue • Typescript • HTML • CSS • Git • J
 
 - Led Workato Data Tables general availability launch as Lookup Tables' successor for all Workato users.
 - Released native XSLT and XSD support adopted by enterprise customers contributing to over US$1 million in ARR.
-- Stabilized legacy database by reducing maximum query execution time by 96% and freeing up 277GB of storage space.
+- Stabilised legacy database, cutting maximum query time by 96% and freeing 277GB of storage.
 - Spearheaded migration of 90% of customers using code connectors to sandboxed execution.
 
 ### Shopee
@@ -112,8 +111,8 @@ SQL • NodeJS • Angular • Vue • Typescript • HTML • CSS • Git • J
 **Senior Associate, Product Management** | Singapore | March 2021 – June 2022
 
 - Enhanced chat safety by releasing QR code detection feature and monitoring dashboard, achieving >90% detection rate.
-- Spearheaded the integration of anti-fraud system to protect Shopee Chat's internal API from fraudulent and spam usage.
-- Launched an internal quality control portal for internal audit of messages sent within Shopee Chat.
+- Integrated anti-fraud system protecting Shopee Chat's internal API from fraudulent and spam usage.
+- Launched internal quality control portal for auditing Shopee Chat messages.
 - Reduced page load time of Shopee's App Chat by 50% and removed loading state while scrolling across all platforms.
 
 ### Amadeus IT Group
@@ -121,21 +120,20 @@ SQL • NodeJS • Angular • Vue • Typescript • HTML • CSS • Git • J
 **System Analyst (Software Engineer)** | Singapore | April 2020 – March 2021  
 **Amadeus IT Graduate (Technical Business Analyst)** | Singapore | July 2018 – March 2020
 
-- Developed key features for three modules within our SaaS-based Airport Management Suite using frameworks.
+- Modernised airport dashboards and map UI across three Airport Management Suite modules, supporting up to 5x more data on the viewport.
 - Launched cross-functional biometric initiative pilot in 2019 with Ljubljana Airport, attaining a 75% success rate.
-- Redesigned our SaaS-based airport map UI following the industry standard to support up to 5x more data on the viewport.
 
 ### Works Applications Co., Ltd.
 
 **Software Engineer** | Singapore | October 2017 – June 2018
 
-- Implemented new features of a mobile application for human resource management in plain JavaScript.
+- Built features for a human resource management mobile app in plain JavaScript.
 
 ### Singapore University of Technology and Design (SUTD)
 
 **Research Officer** | Singapore | October 2016 – Sep 2017
 
-- Published an IEEE paper on novel open-loop algorithm to control the locomotion and behavior of spherical rolling robots.
+- Published an IEEE paper on novel open-loop algorithm to control the locomotion and behaviour of spherical rolling robots.
 
 ## Education
 
@@ -149,11 +147,13 @@ Summa Cum Laude, CGPA: 4.96/5.00
 
 **GCE A-Level** | January 2011 – December 2012
 
-University Admission Score (UAS): 90/90, H3: Physics (Merit)
+UAS: 90/90, H3 Physics (Merit)
 
 ## Awards and Certifications
 
 - Professional Certificate: Strategic Management by Wharton Online | October 2025
 - Executive Education: Product Strategy by Northwestern Kellogg Executive Education | May 2024
+- Advanced Certified Scrum Product Owner, Certified ScrumMaster, Certified Usability Analyst
+- Figma Community plugins with 40,000+ users; ADPList Super Mentor for aspiring product managers
 - IES Gold Medal (Top Cohort Graduate) & Keppel Award of Excellence (Senior & Junior Years) | September 2016
 - ASEAN Undergraduate Scholarship & Tay Chen Hui Memorial Award (Top Science Student) | July 2013
