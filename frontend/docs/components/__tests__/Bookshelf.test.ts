@@ -175,12 +175,18 @@ describe("Bookshelf", () => {
 describe("Bookshelf cover images and CSP", () => {
   it("allows every coverImage host in the CSP img-src directive", () => {
     const bookshelf = readFileSync(resolve(__dirname, "../../bookshelf.md"), "utf8");
-    const coverUrls = [...bookshelf.matchAll(/"coverImage":\s*"(https:[^"]+)"/g)].map(m => m[1]);
+    const coverUrls = [...bookshelf.matchAll(/"coverImage":\s*"(https:[^"]+)"/g)].map(
+      match => match[1],
+    );
     expect(coverUrls.length).toBeGreaterThan(0);
 
-    const vercel = JSON.parse(readFileSync(resolve(__dirname, "../../../vercel.json"), "utf8"));
+    const vercel = JSON.parse(
+      readFileSync(resolve(__dirname, "../../../vercel.json"), "utf8"),
+    );
     const csp = vercel.headers
-      .flatMap((entry: { headers: Array<{ key: string; value: string }> }) => entry.headers)
+      .flatMap(
+        (entry: { headers: Array<{ key: string; value: string }> }) => entry.headers,
+      )
       .find((header: { key: string }) => header.key === "Content-Security-Policy")?.value;
     expect(csp).toBeTruthy();
 
@@ -201,9 +207,9 @@ describe("Bookshelf cover images and CSP", () => {
           : host === allowedHost;
       });
 
-    const blockedHosts = [...new Set(coverUrls.map(url => new URL(url).hostname))].filter(
-      host => !isAllowed(host)
-    );
+    const blockedHosts = [
+      ...new Set(coverUrls.map(url => new URL(url).hostname)),
+    ].filter(host => !isAllowed(host));
     expect(blockedHosts).toEqual([]);
   });
 });
