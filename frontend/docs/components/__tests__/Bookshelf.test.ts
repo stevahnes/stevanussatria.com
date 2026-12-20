@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { readFileSync } from "fs";
+import { resolve } from "path";
 import { mount, flushPromises, VueWrapper } from "@vue/test-utils";
 import Bookshelf from "../Bookshelf.vue";
 
@@ -167,5 +169,41 @@ describe("Bookshelf", () => {
     expect(cards).toHaveLength(1);
     expect(wrapper.text()).toContain("Valid Book");
     expect(wrapper.text()).not.toContain("Should be excluded");
+  });
+});
+
+describe("Bookshelf cover images and CSP", () => {
+  it("allows every coverImage host in the CSP img-src directive", () => {
+    const bookshelf = readFileSync(resolve(__dirname, "../../bookshelf.md"), "utf8");
+    const coverUrls = [...bookshelf.matchAll(/"coverImage":\s*"(https:[^"]+)"/g)].map(m => m[1]);
+    expect(coverUrls.length).toBeGreaterThan(0);
+
+    const vercel = JSON.parse(readFileSync(resolve(__dirname, "../../../vercel.json"), "utf8"));
+    const csp = vercel.headers
+      .flatMap((entry: { headers: Array<{ key: string; value: string }> }) => entry.headers)
+      .find((header: { key: string }) => header.key === "Content-Security-Policy")?.value;
+    expect(csp).toBeTruthy();
+
+    const imgSrc = csp
+      .split(";")
+      .map((directive: string) => directive.trim())
+      .find((directive: string) => directive.startsWith("img-src "))
+      ?.split(/\s+/)
+      .slice(1);
+    expect(imgSrc).toBeTruthy();
+
+    const isAllowed = (host: string) =>
+      imgSrc.some((source: string) => {
+        if (!source.startsWith("https://")) return false;
+        const allowedHost = source.slice("https://".length);
+        return allowedHost.startsWith("*.")
+          ? host.endsWith(allowedHost.slice(1))
+          : host === allowedHost;
+      });
+
+    const blockedHosts = [...new Set(coverUrls.map(url => new URL(url).hostname))].filter(
+      host => !isAllowed(host)
+    );
+    expect(blockedHosts).toEqual([]);
   });
 });
