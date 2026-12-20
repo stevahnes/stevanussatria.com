@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { mount, flushPromises, VueWrapper } from "@vue/test-utils";
 import Bookshelf from "../Bookshelf.vue";
 
@@ -167,5 +170,46 @@ describe("Bookshelf", () => {
     expect(cards).toHaveLength(1);
     expect(wrapper.text()).toContain("Valid Book");
     expect(wrapper.text()).not.toContain("Should be excluded");
+  });
+});
+
+interface VercelHeader {
+  key: string;
+  value: string;
+}
+
+interface VercelConfig {
+  headers: Array<{ headers: VercelHeader[] }>;
+}
+
+describe("Bookshelf cover images", () => {
+  it("self-hosts every cover under /bookshelf as WebP", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const bookshelf = readFileSync(resolve(here, "../../bookshelf.md"), "utf8");
+    const entries = [
+      ...bookshelf.matchAll(/"id":\s*"([^"]+)"[\s\S]*?"coverImage":\s*"([^"]+)"/g),
+    ].map(match => ({ id: match[1], coverImage: match[2] }));
+    expect(entries.length).toBeGreaterThan(0);
+
+    const notSelfHosted = entries.filter(
+      entry => entry.coverImage !== `/bookshelf/${entry.id}.webp`,
+    );
+    expect(notSelfHosted).toEqual([]);
+
+    const vercel = JSON.parse(
+      readFileSync(resolve(here, "../../../vercel.json"), "utf8"),
+    ) as VercelConfig;
+    const csp =
+      vercel.headers
+        .flatMap(entry => entry.headers)
+        .find(header => header.key === "Content-Security-Policy")?.value ?? "";
+    const imgSrc =
+      csp
+        .split(";")
+        .map(directive => directive.trim())
+        .find(directive => directive.startsWith("img-src "))
+        ?.split(/\s+/)
+        .slice(1) ?? [];
+    expect(imgSrc).toContain("'self'");
   });
 });

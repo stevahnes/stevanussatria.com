@@ -241,6 +241,13 @@ const flightData: FlightRecord[] = [
   ["2026-03-23", "20:10:00", "CGK", "SIN", "TR279", "TR"],
   ["2026-08-25", "23:55:00", "SIN", "BRU", "SQ304", "SQ"],
   ["2026-09-15", "10:35:00", "MAN", "SIN", "SQ301", "SQ"],
+
+  // 2027 flights (upcoming; times in UTC like the rest of this dataset)
+  ["2027-01-01", "15:00:00", "SIN", "ICN", "TW162", "TW"],
+  ["2027-01-06", "05:10:00", "GMP", "CJU", "KE1127", "KE"],
+  ["2027-01-10", "09:45:00", "CJU", "SIN", "TW165", "TW"],
+  ["2027-01-18", "14:20:00", "SIN", "SFO", "UA28", "UA"],
+  ["2027-01-31", "06:40:00", "SFO", "SIN", "UA1", "UA"],
 ].map(createFlight);
 </script>
 
