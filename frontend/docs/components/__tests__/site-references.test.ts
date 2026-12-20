@@ -27,8 +27,24 @@ const EXTERNAL_IMAGE_ALLOWLIST = [
   "giscus.app", // Giscus assets
 ];
 
-const IMAGE_EXTENSIONS = [".webp", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".avif"];
-const SCAN_EXTENSIONS = [".md", ".vue", ".ts", ".mts", ".css", ".json", ".webmanifest"];
+const IMAGE_EXTENSIONS = [
+  ".webp",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".svg",
+  ".avif",
+];
+const SCAN_EXTENSIONS = [
+  ".md",
+  ".vue",
+  ".ts",
+  ".mts",
+  ".css",
+  ".json",
+  ".webmanifest",
+];
 
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -47,13 +63,13 @@ function walk(dir: string): string[] {
 
 function scanFiles(): string[] {
   const files = [
-    ...walk(docsDir).filter(f => !f.startsWith(publicDir)),
+    ...walk(docsDir).filter((f) => !f.startsWith(publicDir)),
     join(publicDir, "site.webmanifest"),
     join(frontendDir, "vite.config.ts"),
     // vercel.json is excluded: its redirect sources are old paths on purpose.
     join(repoDir, "api", "src", "context.ts"),
   ];
-  return files.filter(f => existsSync(f));
+  return files.filter((f) => existsSync(f));
 }
 
 interface Reference {
@@ -80,27 +96,34 @@ function collect(pattern: RegExp): Reference[] {
 }
 
 function format(refs: Reference[]): string {
-  return refs.map(r => `${r.file}:${r.line} -> ${r.target}`).join("\n");
+  return refs.map((r) => `${r.file}:${r.line} -> ${r.target}`).join("\n");
 }
 
 describe("site references", () => {
   it("every local image reference exists under docs/public/", () => {
+    const extensions = IMAGE_EXTENSIONS.join("|").replace(/\./g, "\\.");
     const pattern = new RegExp(
-      String.raw`["'(\s:](/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+(?:${IMAGE_EXTENSIONS.join("|").replace(/\./g, "\\.")}))`,
+      String.raw`["'(\s:](/[A-Za-z0-9_./-]+(?:${extensions}))`,
       "g",
     );
-    const missing = collect(pattern).filter(ref => !existsSync(join(publicDir, ref.target)));
+    const missing = collect(pattern).filter(
+      (ref) => !existsSync(join(publicDir, ref.target)),
+    );
     expect(missing, `Missing local images:\n${format(missing)}`).toEqual([]);
   });
 
   it("no external hotlinked images outside the CSP allowlist", () => {
+    const extensions = IMAGE_EXTENSIONS.join("|").replace(/\./g, "\\.");
     const pattern = new RegExp(
-      String.raw`(https?://[^\s"'()]+(?:${IMAGE_EXTENSIONS.join("|").replace(/\./g, "\\.")})(?:\?[^\s"'()]*)?)`,
+      String.raw`(https?://[^\s"'()]+(?:${extensions}))`,
       "g",
     );
-    const blocked = collect(pattern).filter(ref => {
-      if (ref.target.startsWith("https://www.stevanussatria.com/")) return false;
-      return !EXTERNAL_IMAGE_ALLOWLIST.some(host => ref.target.includes(host));
+    const blocked = collect(pattern).filter((ref) => {
+      if (ref.target.startsWith("https://www.stevanussatria.com/"))
+        return false;
+      return !EXTERNAL_IMAGE_ALLOWLIST.some((host) =>
+        ref.target.includes(host),
+      );
     });
     expect(
       blocked,
@@ -114,8 +137,8 @@ describe("site references", () => {
       /(?:link|href):\s*"(\/[^"]*)"/g, // config / data links
       /href="(\/[^"]*)"/g, // template links
     ];
-    const refs = patterns.flatMap(pattern => collect(pattern));
-    const broken = refs.filter(ref => {
+    const refs = patterns.flatMap((pattern) => collect(pattern));
+    const broken = refs.filter((ref) => {
       const path = ref.target.split("#")[0].split("?")[0];
       if (!path || path === "/") return false;
       if (path.startsWith("/assets/")) return false; // hashed build assets
@@ -124,7 +147,8 @@ describe("site references", () => {
       if (ext) return !existsSync(join(publicDir, path)); // e.g. .txt, .webmanifest
       const page = path.replace(/\.html$/, "").replace(/^\//, "");
       return !(
-        existsSync(join(docsDir, `${page}.md`)) || existsSync(join(docsDir, page, "index.md"))
+        existsSync(join(docsDir, `${page}.md`)) ||
+        existsSync(join(docsDir, page, "index.md"))
       );
     });
     expect(broken, `Broken internal links:\n${format(broken)}`).toEqual([]);
