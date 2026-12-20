@@ -126,20 +126,60 @@
 
 body {
   background:
-    radial-gradient(ellipse 170% 130% at -35% -25%, rgba(0, 102, 178, 0.025) 0%, rgba(0, 102, 178, 0.012) 45%, transparent 100%),
-    radial-gradient(ellipse 160% 125% at 135% -20%, rgba(0, 194, 168, 0.02) 0%, rgba(0, 194, 168, 0.01) 45%, transparent 100%),
-    radial-gradient(ellipse 170% 135% at 125% 135%, rgba(124, 93, 250, 0.018) 0%, rgba(124, 93, 250, 0.009) 45%, transparent 100%),
-    radial-gradient(ellipse 150% 120% at -25% 130%, rgba(245, 166, 35, 0.012) 0%, rgba(245, 166, 35, 0.006) 45%, transparent 100%),
+    radial-gradient(
+      ellipse 170% 130% at -35% -25%,
+      rgba(0, 102, 178, 0.025) 0%,
+      rgba(0, 102, 178, 0.012) 45%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 160% 125% at 135% -20%,
+      rgba(0, 194, 168, 0.02) 0%,
+      rgba(0, 194, 168, 0.01) 45%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 170% 135% at 125% 135%,
+      rgba(124, 93, 250, 0.018) 0%,
+      rgba(124, 93, 250, 0.009) 45%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 150% 120% at -25% 130%,
+      rgba(245, 166, 35, 0.012) 0%,
+      rgba(245, 166, 35, 0.006) 45%,
+      transparent 100%
+    ),
     var(--vp-c-bg);
   background-attachment: fixed;
 }
 
 .dark body {
   background:
-    radial-gradient(ellipse 170% 130% at -35% -25%, rgba(0, 102, 178, 0.045) 0%, rgba(0, 102, 178, 0.022) 45%, transparent 100%),
-    radial-gradient(ellipse 160% 125% at 135% -20%, rgba(0, 194, 168, 0.035) 0%, rgba(0, 194, 168, 0.017) 45%, transparent 100%),
-    radial-gradient(ellipse 170% 135% at 125% 135%, rgba(124, 93, 250, 0.03) 0%, rgba(124, 93, 250, 0.015) 45%, transparent 100%),
-    radial-gradient(ellipse 150% 120% at -25% 130%, rgba(245, 166, 35, 0.015) 0%, rgba(245, 166, 35, 0.007) 45%, transparent 100%),
+    radial-gradient(
+      ellipse 170% 130% at -35% -25%,
+      rgba(0, 102, 178, 0.045) 0%,
+      rgba(0, 102, 178, 0.022) 45%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 160% 125% at 135% -20%,
+      rgba(0, 194, 168, 0.035) 0%,
+      rgba(0, 194, 168, 0.017) 45%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 170% 135% at 125% 135%,
+      rgba(124, 93, 250, 0.03) 0%,
+      rgba(124, 93, 250, 0.015) 45%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 150% 120% at -25% 130%,
+      rgba(245, 166, 35, 0.015) 0%,
+      rgba(245, 166, 35, 0.007) 45%,
+      transparent 100%
+    ),
     var(--vp-c-bg);
   background-attachment: fixed;
 }
