@@ -40,7 +40,12 @@ features:
   - icon: { src: /stack/git.webp, alt: Git Version Control }
     title: Git
     details: Track changes like a PM tracks scope creep.
-  - icon: { dark: "/stack/chatgpt-dark.webp", light: "/stack/chatgpt-light.webp", alt: ChatGPT AI Assistant }
+  - icon:
+      {
+        dark: "/stack/chatgpt-dark.webp",
+        light: "/stack/chatgpt-light.webp",
+        alt: ChatGPT AI Assistant,
+      }
     title: ChatGPT
     details: Your on-call assistant for specs, code, and clever replies.
   - icon: { src: /stack/muse.webp, alt: Muse Personal AI Agent }
@@ -68,16 +73,30 @@ features:
     title: Netlify
     details: Deploy dreams with a drag, drop, and click.
   - icon:
-      { dark: "/stack/vercel-dark.webp", light: "/stack/vercel-light.webp", alt: Vercel Deployment Platform }
+      {
+        dark: "/stack/vercel-dark.webp",
+        light: "/stack/vercel-light.webp",
+        alt: Vercel Deployment Platform,
+      }
     title: Vercel
     details: Preview, push, and impress with every deploy.
   - icon: { src: /projects/vitepress.webp, alt: VitePress Static Site Generator }
     title: VitePress
     details: Docs so fast they finish before the meeting starts.
-  - icon: { dark: "/stack/langbase-dark.webp", light: "/stack/langbase-light.webp", alt: Langbase AI Platform }
+  - icon:
+      {
+        dark: "/stack/langbase-dark.webp",
+        light: "/stack/langbase-light.webp",
+        alt: Langbase AI Platform,
+      }
     title: Langbase
     details: Keep your LLMs smart and your vectors sharper.
-  - icon: { dark: "/stack/resend-dark.webp", light: "/stack/resend-light.webp", alt: Resend Email Service }
+  - icon:
+      {
+        dark: "/stack/resend-dark.webp",
+        light: "/stack/resend-light.webp",
+        alt: Resend Email Service,
+      }
     title: Resend
     details: Emails that actually deliver what you promised.
   - icon: { src: /companies/workato.webp, alt: Workato }
@@ -86,7 +105,12 @@ features:
   - icon: { src: /projects/wordpress.webp, alt: WordPress CMS }
     title: WordPress
     details: Blog it, build it, publish it without calling dev.
-  - icon: { dark: "/stack/github-dark.webp", light: "/stack/github-light.webp", alt: GitHub Code Repository }
+  - icon:
+      {
+        dark: "/stack/github-dark.webp",
+        light: "/stack/github-light.webp",
+        alt: GitHub Code Repository,
+      }
     title: Github
     details: Where code lives and PMs occasionally lurk.
   - icon: { src: /stack/gitlab.webp, alt: GitLab Repo and Pipelines }
