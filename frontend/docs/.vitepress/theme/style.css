@@ -124,19 +124,41 @@
 
 body {
   background:
-    radial-gradient(ellipse 60% 50% at 15% 80%, rgba(0, 102, 178, 0.06) 0%, transparent 70%),
-    radial-gradient(ellipse 50% 60% at 85% 20%, rgba(0, 194, 168, 0.05) 0%, transparent 70%),
+    radial-gradient(ellipse 80% 60% at 10% 90%, rgba(0, 102, 178, 0.07) 0%, transparent 70%),
+    radial-gradient(ellipse 70% 60% at 90% 10%, rgba(0, 194, 168, 0.06) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 85% 85%, rgba(124, 93, 250, 0.05) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 40% at 20% 15%, rgba(245, 166, 35, 0.04) 0%, transparent 70%),
     var(--vp-c-bg);
   background-attachment: fixed;
 }
 
 .dark body {
   background:
-    radial-gradient(ellipse 60% 50% at 15% 80%, rgba(0, 102, 178, 0.12) 0%, transparent 70%),
-    radial-gradient(ellipse 50% 60% at 85% 20%, rgba(0, 194, 168, 0.08) 0%, transparent 70%),
-    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(0, 60, 120, 0.06) 0%, transparent 70%),
+    radial-gradient(ellipse 80% 60% at 10% 90%, rgba(0, 102, 178, 0.14) 0%, transparent 70%),
+    radial-gradient(ellipse 70% 60% at 90% 10%, rgba(0, 194, 168, 0.1) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 85% 85%, rgba(124, 93, 250, 0.09) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 40% at 20% 15%, rgba(245, 166, 35, 0.05) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 50% 50%, rgba(0, 60, 120, 0.06) 0%, transparent 70%),
     var(--vp-c-bg);
   background-attachment: fixed;
+}
+
+/* Fine grain overlay: breaks up gradient banding on content pages.
+   Static, pointer-transparent, and far below text contrast impact. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.02;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    background-attachment: scroll;
+  }
 }
 
 /**
