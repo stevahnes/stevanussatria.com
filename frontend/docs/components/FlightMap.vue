@@ -207,6 +207,22 @@ const AIRPORT_COORDINATES: Record<string, Omit<Airport, "flightCount" | "display
     city: "Seoul",
     country: "South Korea",
   },
+  GMP: {
+    code: "GMP",
+    lat: 37.5583,
+    lng: 126.7906,
+    name: "Gimpo International Airport",
+    city: "Seoul",
+    country: "South Korea",
+  },
+  CJU: {
+    code: "CJU",
+    lat: 33.5113,
+    lng: 126.493,
+    name: "Jeju International Airport",
+    city: "Jeju",
+    country: "South Korea",
+  },
   TPA: {
     code: "TPA",
     lat: 27.9755,
