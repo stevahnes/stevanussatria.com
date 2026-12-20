@@ -1,5 +1,577 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/advocado.webp",
+      "destination": "/brand/advocado.webp",
+      "permanent": true
+    },
+    {
+      "source": "/airwallex.webp",
+      "destination": "/companies/airwallex.webp",
+      "permanent": true
+    },
+    {
+      "source": "/amadeus.webp",
+      "destination": "/companies/amadeus.webp",
+      "permanent": true
+    },
+    {
+      "source": "/bettersg-dark.webp",
+      "destination": "/companies/bettersg-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/bettersg-light.webp",
+      "destination": "/companies/bettersg-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/shopee.webp",
+      "destination": "/companies/shopee.webp",
+      "permanent": true
+    },
+    {
+      "source": "/sutd-dark.webp",
+      "destination": "/companies/sutd-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/sutd-light.webp",
+      "destination": "/companies/sutd-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/workato.webp",
+      "destination": "/companies/workato.webp",
+      "permanent": true
+    },
+    {
+      "source": "/worksap.webp",
+      "destination": "/companies/worksap.webp",
+      "permanent": true
+    },
+    {
+      "source": "/aftershock.webp",
+      "destination": "/gear/aftershock.webp",
+      "permanent": true
+    },
+    {
+      "source": "/apple.webp",
+      "destination": "/gear/apple.webp",
+      "permanent": true
+    },
+    {
+      "source": "/braun-dark.webp",
+      "destination": "/gear/braun-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/braun-light.webp",
+      "destination": "/gear/braun-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/bvlgari-dark.webp",
+      "destination": "/gear/bvlgari-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/bvlgari-light.webp",
+      "destination": "/gear/bvlgari-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/coach-dark.webp",
+      "destination": "/gear/coach-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/coach-light.webp",
+      "destination": "/gear/coach-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/creality.webp",
+      "destination": "/gear/creality.webp",
+      "permanent": true
+    },
+    {
+      "source": "/dreame.webp",
+      "destination": "/gear/dreame.webp",
+      "permanent": true
+    },
+    {
+      "source": "/ewelink.webp",
+      "destination": "/gear/ewelink.webp",
+      "permanent": true
+    },
+    {
+      "source": "/fellow-dark.webp",
+      "destination": "/gear/fellow-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/fellow-light.webp",
+      "destination": "/gear/fellow-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/garmin.webp",
+      "destination": "/gear/garmin.webp",
+      "permanent": true
+    },
+    {
+      "source": "/google.webp",
+      "destination": "/gear/google.webp",
+      "permanent": true
+    },
+    {
+      "source": "/gucci-dark.webp",
+      "destination": "/gear/gucci-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/gucci-light.webp",
+      "destination": "/gear/gucci-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/hario.webp",
+      "destination": "/gear/hario.webp",
+      "permanent": true
+    },
+    {
+      "source": "/hyperx.webp",
+      "destination": "/gear/hyperx.webp",
+      "permanent": true
+    },
+    {
+      "source": "/kindle-dark.webp",
+      "destination": "/gear/kindle-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/kindle-light.webp",
+      "destination": "/gear/kindle-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/landyachtz.webp",
+      "destination": "/gear/landyachtz.webp",
+      "permanent": true
+    },
+    {
+      "source": "/nespresso-dark.webp",
+      "destination": "/gear/nespresso-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/nespresso-light.webp",
+      "destination": "/gear/nespresso-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/omega.webp",
+      "destination": "/gear/omega.webp",
+      "permanent": true
+    },
+    {
+      "source": "/orient.webp",
+      "destination": "/gear/orient.webp",
+      "permanent": true
+    },
+    {
+      "source": "/polygon-dark.webp",
+      "destination": "/gear/polygon-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/polygon-light.webp",
+      "destination": "/gear/polygon-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/porlex.webp",
+      "destination": "/gear/porlex.webp",
+      "permanent": true
+    },
+    {
+      "source": "/ue-dark.webp",
+      "destination": "/gear/ue-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/ue-light.webp",
+      "destination": "/gear/ue-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/3d-printing.webp",
+      "destination": "/projects/3d-printing.webp",
+      "permanent": true
+    },
+    {
+      "source": "/brume.webp",
+      "destination": "/projects/brume.webp",
+      "permanent": true
+    },
+    {
+      "source": "/call-home.webp",
+      "destination": "/projects/call-home.webp",
+      "permanent": true
+    },
+    {
+      "source": "/claire.webp",
+      "destination": "/projects/claire.webp",
+      "permanent": true
+    },
+    {
+      "source": "/figma.webp",
+      "destination": "/projects/figma.webp",
+      "permanent": true
+    },
+    {
+      "source": "/frontend-markdown-renderer.webp",
+      "destination": "/projects/frontend-markdown-renderer.webp",
+      "permanent": true
+    },
+    {
+      "source": "/kiapmoolah.webp",
+      "destination": "/projects/kiapmoolah.webp",
+      "permanent": true
+    },
+    {
+      "source": "/lego.webp",
+      "destination": "/projects/lego.webp",
+      "permanent": true
+    },
+    {
+      "source": "/llm-judge.webp",
+      "destination": "/projects/llm-judge.webp",
+      "permanent": true
+    },
+    {
+      "source": "/longboard.webp",
+      "destination": "/projects/longboard.webp",
+      "permanent": true
+    },
+    {
+      "source": "/modbot.webp",
+      "destination": "/projects/modbot.webp",
+      "permanent": true
+    },
+    {
+      "source": "/paisehkias.webp",
+      "destination": "/projects/paisehkias.webp",
+      "permanent": true
+    },
+    {
+      "source": "/plate.webp",
+      "destination": "/projects/plate.webp",
+      "permanent": true
+    },
+    {
+      "source": "/quadwalker.webp",
+      "destination": "/projects/quadwalker.webp",
+      "permanent": true
+    },
+    {
+      "source": "/salamander.webp",
+      "destination": "/projects/salamander.webp",
+      "permanent": true
+    },
+    {
+      "source": "/troll-kart.webp",
+      "destination": "/projects/troll-kart.webp",
+      "permanent": true
+    },
+    {
+      "source": "/velox.webp",
+      "destination": "/projects/velox.webp",
+      "permanent": true
+    },
+    {
+      "source": "/vibe-chef-wiz.webp",
+      "destination": "/projects/vibe-chef-wiz.webp",
+      "permanent": true
+    },
+    {
+      "source": "/vitepress.webp",
+      "destination": "/projects/vitepress.webp",
+      "permanent": true
+    },
+    {
+      "source": "/wordpress.webp",
+      "destination": "/projects/wordpress.webp",
+      "permanent": true
+    },
+    {
+      "source": "/zouba.webp",
+      "destination": "/projects/zouba.webp",
+      "permanent": true
+    },
+    {
+      "source": "/wp-site-cloudflare-metrics.webp",
+      "destination": "/projects/portfolio-wordpress/wp-site-cloudflare-metrics.webp",
+      "permanent": true
+    },
+    {
+      "source": "/wp-site-homepage.gif",
+      "destination": "/projects/portfolio-wordpress/wp-site-homepage.gif",
+      "permanent": true
+    },
+    {
+      "source": "/wp-site-projects.webp",
+      "destination": "/projects/portfolio-wordpress/wp-site-projects.webp",
+      "permanent": true
+    },
+    {
+      "source": "/wp-site-resources.webp",
+      "destination": "/projects/portfolio-wordpress/wp-site-resources.webp",
+      "permanent": true
+    },
+    {
+      "source": "/dual-sponge-holder-bottom-drain.webp",
+      "destination": "/projects/vulcan-fixes/dual-sponge-holder-bottom-drain.webp",
+      "permanent": true
+    },
+    {
+      "source": "/dual-sponge-holder-clamp-top-view-1.webp",
+      "destination": "/projects/vulcan-fixes/dual-sponge-holder-clamp-top-view-1.webp",
+      "permanent": true
+    },
+    {
+      "source": "/dual-sponge-holder-clamp-top-view-2.webp",
+      "destination": "/projects/vulcan-fixes/dual-sponge-holder-clamp-top-view-2.webp",
+      "permanent": true
+    },
+    {
+      "source": "/dual-sponge-holder-isometric.webp",
+      "destination": "/projects/vulcan-fixes/dual-sponge-holder-isometric.webp",
+      "permanent": true
+    },
+    {
+      "source": "/dual-sponge-holder.webp",
+      "destination": "/projects/vulcan-fixes/dual-sponge-holder.webp",
+      "permanent": true
+    },
+    {
+      "source": "/grand-piano-music-box-broken-parts.webp",
+      "destination": "/projects/vulcan-fixes/grand-piano-music-box-broken-parts.webp",
+      "permanent": true
+    },
+    {
+      "source": "/grand-piano-music-box-isometric.webp",
+      "destination": "/projects/vulcan-fixes/grand-piano-music-box-isometric.webp",
+      "permanent": true
+    },
+    {
+      "source": "/grand-piano-music-box-missing-parts.webp",
+      "destination": "/projects/vulcan-fixes/grand-piano-music-box-missing-parts.webp",
+      "permanent": true
+    },
+    {
+      "source": "/grand-piano-music-box-replacement-printed-part.webp",
+      "destination": "/projects/vulcan-fixes/grand-piano-music-box-replacement-printed-part.webp",
+      "permanent": true
+    },
+    {
+      "source": "/grand-piano-music-box.webp",
+      "destination": "/projects/vulcan-fixes/grand-piano-music-box.webp",
+      "permanent": true
+    },
+    {
+      "source": "/angular.webp",
+      "destination": "/stack/angular.webp",
+      "permanent": true
+    },
+    {
+      "source": "/annotate.webp",
+      "destination": "/stack/annotate.webp",
+      "permanent": true
+    },
+    {
+      "source": "/chatgpt-dark.webp",
+      "destination": "/stack/chatgpt-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/chatgpt-light.webp",
+      "destination": "/stack/chatgpt-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/claude.webp",
+      "destination": "/stack/claude.webp",
+      "permanent": true
+    },
+    {
+      "source": "/cloudflare.webp",
+      "destination": "/stack/cloudflare.webp",
+      "permanent": true
+    },
+    {
+      "source": "/confluence.webp",
+      "destination": "/stack/confluence.webp",
+      "permanent": true
+    },
+    {
+      "source": "/css-3.webp",
+      "destination": "/stack/css-3.webp",
+      "permanent": true
+    },
+    {
+      "source": "/git.webp",
+      "destination": "/stack/git.webp",
+      "permanent": true
+    },
+    {
+      "source": "/github-copilot.webp",
+      "destination": "/stack/github-copilot.webp",
+      "permanent": true
+    },
+    {
+      "source": "/github-dark.webp",
+      "destination": "/stack/github-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/github-light.webp",
+      "destination": "/stack/github-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/gitlab.webp",
+      "destination": "/stack/gitlab.webp",
+      "permanent": true
+    },
+    {
+      "source": "/html-5.webp",
+      "destination": "/stack/html-5.webp",
+      "permanent": true
+    },
+    {
+      "source": "/jira.webp",
+      "destination": "/stack/jira.webp",
+      "permanent": true
+    },
+    {
+      "source": "/langbase-dark.webp",
+      "destination": "/stack/langbase-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/langbase-light.webp",
+      "destination": "/stack/langbase-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/lovable.webp",
+      "destination": "/stack/lovable.webp",
+      "permanent": true
+    },
+    {
+      "source": "/miro.webp",
+      "destination": "/stack/miro.webp",
+      "permanent": true
+    },
+    {
+      "source": "/muse.webp",
+      "destination": "/stack/muse.webp",
+      "permanent": true
+    },
+    {
+      "source": "/netlify.webp",
+      "destination": "/stack/netlify.webp",
+      "permanent": true
+    },
+    {
+      "source": "/nodejs.webp",
+      "destination": "/stack/nodejs.webp",
+      "permanent": true
+    },
+    {
+      "source": "/npm.webp",
+      "destination": "/stack/npm.webp",
+      "permanent": true
+    },
+    {
+      "source": "/onshape.webp",
+      "destination": "/stack/onshape.webp",
+      "permanent": true
+    },
+    {
+      "source": "/orca-slicer.webp",
+      "destination": "/stack/orca-slicer.webp",
+      "permanent": true
+    },
+    {
+      "source": "/postman.webp",
+      "destination": "/stack/postman.webp",
+      "permanent": true
+    },
+    {
+      "source": "/resend-dark.webp",
+      "destination": "/stack/resend-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/resend-light.webp",
+      "destination": "/stack/resend-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/snowflake.webp",
+      "destination": "/stack/snowflake.webp",
+      "permanent": true
+    },
+    {
+      "source": "/solidworks.webp",
+      "destination": "/stack/solidworks.webp",
+      "permanent": true
+    },
+    {
+      "source": "/sql.webp",
+      "destination": "/stack/sql.webp",
+      "permanent": true
+    },
+    {
+      "source": "/travis-ci.webp",
+      "destination": "/stack/travis-ci.webp",
+      "permanent": true
+    },
+    {
+      "source": "/typescript.webp",
+      "destination": "/stack/typescript.webp",
+      "permanent": true
+    },
+    {
+      "source": "/v0-dark.webp",
+      "destination": "/stack/v0-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/v0-light.webp",
+      "destination": "/stack/v0-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/vercel-dark.webp",
+      "destination": "/stack/vercel-dark.webp",
+      "permanent": true
+    },
+    {
+      "source": "/vercel-light.webp",
+      "destination": "/stack/vercel-light.webp",
+      "permanent": true
+    },
+    {
+      "source": "/vscode.webp",
+      "destination": "/stack/vscode.webp",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
