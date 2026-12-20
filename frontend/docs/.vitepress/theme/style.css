@@ -118,41 +118,46 @@
 }
 
 /**
- * Ambient background: subtle animated gradient blobs that give glass
- * elements something to refract. Keeps content contrast intact.
+ * Ambient background: barely-there colour tints anchored outside the
+ * corners with very wide falloffs, so no zone edge is visible in the
+ * viewport. Alphas stay in the 1.5-4.5% range; the base remains the
+ * near-neutral --vp-c-bg. Static, no centre blob.
  * -------------------------------------------------------------------------- */
 
 body {
   background:
-    radial-gradient(ellipse 80% 60% at 10% 90%, rgba(0, 102, 178, 0.07) 0%, transparent 70%),
-    radial-gradient(ellipse 70% 60% at 90% 10%, rgba(0, 194, 168, 0.06) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 50% at 85% 85%, rgba(124, 93, 250, 0.05) 0%, transparent 70%),
-    radial-gradient(ellipse 50% 40% at 20% 15%, rgba(245, 166, 35, 0.04) 0%, transparent 70%),
+    radial-gradient(ellipse 170% 130% at -35% -25%, rgba(0, 102, 178, 0.025) 0%, rgba(0, 102, 178, 0.012) 45%, transparent 100%),
+    radial-gradient(ellipse 160% 125% at 135% -20%, rgba(0, 194, 168, 0.02) 0%, rgba(0, 194, 168, 0.01) 45%, transparent 100%),
+    radial-gradient(ellipse 170% 135% at 125% 135%, rgba(124, 93, 250, 0.018) 0%, rgba(124, 93, 250, 0.009) 45%, transparent 100%),
+    radial-gradient(ellipse 150% 120% at -25% 130%, rgba(245, 166, 35, 0.012) 0%, rgba(245, 166, 35, 0.006) 45%, transparent 100%),
     var(--vp-c-bg);
   background-attachment: fixed;
 }
 
 .dark body {
   background:
-    radial-gradient(ellipse 80% 60% at 10% 90%, rgba(0, 102, 178, 0.14) 0%, transparent 70%),
-    radial-gradient(ellipse 70% 60% at 90% 10%, rgba(0, 194, 168, 0.1) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 50% at 85% 85%, rgba(124, 93, 250, 0.09) 0%, transparent 70%),
-    radial-gradient(ellipse 50% 40% at 20% 15%, rgba(245, 166, 35, 0.05) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 50% at 50% 50%, rgba(0, 60, 120, 0.06) 0%, transparent 70%),
+    radial-gradient(ellipse 170% 130% at -35% -25%, rgba(0, 102, 178, 0.045) 0%, rgba(0, 102, 178, 0.022) 45%, transparent 100%),
+    radial-gradient(ellipse 160% 125% at 135% -20%, rgba(0, 194, 168, 0.035) 0%, rgba(0, 194, 168, 0.017) 45%, transparent 100%),
+    radial-gradient(ellipse 170% 135% at 125% 135%, rgba(124, 93, 250, 0.03) 0%, rgba(124, 93, 250, 0.015) 45%, transparent 100%),
+    radial-gradient(ellipse 150% 120% at -25% 130%, rgba(245, 166, 35, 0.015) 0%, rgba(245, 166, 35, 0.007) 45%, transparent 100%),
     var(--vp-c-bg);
   background-attachment: fixed;
 }
 
-/* Fine grain overlay: breaks up gradient banding on content pages.
-   Static, pointer-transparent, and far below text contrast impact. */
+/* Fine grain overlay: dithers the ambient gradients so 8-bit banding
+   contours do not form. Static and pointer-transparent. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.02;
+  opacity: 0.025;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+.dark body::before {
+  opacity: 0.03;
 }
 
 @media (prefers-reduced-motion: reduce) {
