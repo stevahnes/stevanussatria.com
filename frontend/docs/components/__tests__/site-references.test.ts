@@ -27,15 +27,7 @@ const EXTERNAL_IMAGE_ALLOWLIST = [
   "giscus.app", // Giscus assets
 ];
 
-const IMAGE_EXTENSIONS = [
-  ".webp",
-  ".png",
-  ".jpg",
-  ".jpeg",
-  ".gif",
-  ".svg",
-  ".avif",
-];
+const IMAGE_EXTENSIONS = [".webp", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".avif"];
 const SCAN_EXTENSIONS = [".md", ".vue", ".ts", ".mts", ".css", ".json", ".webmanifest"];
 
 function walk(dir: string): string[] {
@@ -97,9 +89,7 @@ describe("site references", () => {
       String.raw`["'(\s:](/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+(?:${IMAGE_EXTENSIONS.join("|").replace(/\./g, "\\.")}))`,
       "g",
     );
-    const missing = collect(pattern).filter(
-      ref => !existsSync(join(publicDir, ref.target)),
-    );
+    const missing = collect(pattern).filter(ref => !existsSync(join(publicDir, ref.target)));
     expect(missing, `Missing local images:\n${format(missing)}`).toEqual([]);
   });
 
@@ -134,8 +124,7 @@ describe("site references", () => {
       if (ext) return !existsSync(join(publicDir, path)); // e.g. .txt, .webmanifest
       const page = path.replace(/\.html$/, "").replace(/^\//, "");
       return !(
-        existsSync(join(docsDir, `${page}.md`)) ||
-        existsSync(join(docsDir, page, "index.md"))
+        existsSync(join(docsDir, `${page}.md`)) || existsSync(join(docsDir, page, "index.md"))
       );
     });
     expect(broken, `Broken internal links:\n${format(broken)}`).toEqual([]);
