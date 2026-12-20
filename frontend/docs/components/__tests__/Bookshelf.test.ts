@@ -172,6 +172,15 @@ describe("Bookshelf", () => {
   });
 });
 
+interface VercelHeader {
+  key: string;
+  value: string;
+}
+
+interface VercelConfig {
+  headers: Array<{ headers: VercelHeader[] }>;
+}
+
 describe("Bookshelf cover images and CSP", () => {
   it("allows every coverImage host in the CSP img-src directive", () => {
     const bookshelf = readFileSync(resolve(__dirname, "../../bookshelf.md"), "utf8");
@@ -182,24 +191,24 @@ describe("Bookshelf cover images and CSP", () => {
 
     const vercel = JSON.parse(
       readFileSync(resolve(__dirname, "../../../vercel.json"), "utf8"),
-    );
-    const csp = vercel.headers
-      .flatMap(
-        (entry: { headers: Array<{ key: string; value: string }> }) => entry.headers,
-      )
-      .find((header: { key: string }) => header.key === "Content-Security-Policy")?.value;
+    ) as VercelConfig;
+    const csp =
+      vercel.headers
+        .flatMap(entry => entry.headers)
+        .find(header => header.key === "Content-Security-Policy")?.value ?? "";
     expect(csp).toBeTruthy();
 
-    const imgSrc = csp
-      .split(";")
-      .map((directive: string) => directive.trim())
-      .find((directive: string) => directive.startsWith("img-src "))
-      ?.split(/\s+/)
-      .slice(1);
-    expect(imgSrc).toBeTruthy();
+    const imgSrc =
+      csp
+        .split(";")
+        .map(directive => directive.trim())
+        .find(directive => directive.startsWith("img-src "))
+        ?.split(/\s+/)
+        .slice(1) ?? [];
+    expect(imgSrc.length).toBeGreaterThan(0);
 
     const isAllowed = (host: string) =>
-      imgSrc.some((source: string) => {
+      imgSrc.some(source => {
         if (!source.startsWith("https://")) return false;
         const allowedHost = source.slice("https://".length);
         return allowedHost.startsWith("*.")
