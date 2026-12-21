@@ -320,9 +320,16 @@ const FRAG_SIGNAL = `
   uniform vec2 u_centerA;
   uniform vec2 u_centerB;
 
+  // Precision-safe hash (Hoskins hash22): the classic
+  // fract(sin(dot(p,...))*43758.5453) hash loses every fractional bit at
+  // mediump, and on some WebView GPUs even when highp is declared, so all
+  // Voronoi cell points collapse together and Signal paints solid blue.
+  // Cell coordinates here are small (ua*zoom), so these products stay well
+  // inside mediump range.
   vec2 hash2(vec2 p){
-    p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));
-    return fract(sin(p)*43758.5453);
+    vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+    p3+=dot(p3,p3.yzx+33.33);
+    return fract((p3.xx+p3.yz)*p3.zy);
   }
 
   // Voronoi returning edge distance
@@ -524,7 +531,13 @@ const isMounted = ref(false);
 // Set when WebGL context creation fails (some in-app WebViews): the canvas
 // stays hidden instead of painting an opaque blank rectangle over the hero.
 const webglUnavailable = ref(false);
+// Set by the runtime pixel probe below when Signal still collapses to a
+// saturated blue fill on this GPU despite the precision-safe hash. The
+// canvas hides (CSS ambient background remains) and the picker stays
+// available so the visitor can switch to a shader that renders correctly.
+const shaderBroken = ref(false);
 const showPicker = ref(false);
+let probePending = false;
 
 // Pick a random shader once per hard page load, persist through SPA navigation.
 // sessionStorage survives Vue-router pushes but is cleared on a true reload —
@@ -634,6 +647,9 @@ function switchShader(id: ShaderId) {
 
   activeShader.value = id;
   showPicker.value = false;
+  // Every shader gets a fresh chance; Signal's first frame is probed.
+  shaderBroken.value = false;
+  probePending = id === "signal";
   sessionStorage.setItem("activeShader", id);
 }
 
@@ -693,9 +709,20 @@ onMounted(() => {
     const canvas = canvasRef.value;
     if (!canvas) return;
 
-    gl = canvas.getContext("webgl");
+    gl = canvas.getContext("webgl", { alpha: false });
     if (!gl) {
       webglUnavailable.value = true;
+      return;
+    }
+
+    // Without fragment highp these shaders cannot be trusted: the hashes
+    // and edge distances collapse on mediump-only GPUs (Signal painted as
+    // a solid blue fill in an in-app WebView even after requesting highp).
+    // Hide the canvas and let the CSS ambient background carry the hero.
+    const highp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+    if (!highp || highp.precision === 0) {
+      webglUnavailable.value = true;
+      gl = null;
       return;
     }
 
@@ -723,6 +750,35 @@ onMounted(() => {
     const FRAME_INTERVAL = 1000 / 30; // 30fps is indistinguishable for a slow ambient shader
     let lastFrame = 0;
 
+    // Some WebView GPUs declare highp yet still collapse Signal's Voronoi
+    // edge distance, painting a saturated blue fill instead of sparse thin
+    // lines on the dark background. Sample the first Signal frame (same
+    // task as the draw, so the drawing buffer is still valid) and hide the
+    // canvas if most samples are saturated blue. Healthy Signal is mostly
+    // background, so this cannot false-positive on a correct render.
+    const probeSignalFrame = () => {
+      probePending = false;
+      if (!gl || canvas.width === 0 || canvas.height === 0) return;
+      const SAMPLES = 24;
+      const pixel = new Uint8Array(4);
+      let saturated = 0;
+      for (let y = 0; y < SAMPLES; y++) {
+        for (let x = 0; x < SAMPLES; x++) {
+          gl.readPixels(
+            Math.floor(((x + 0.5) / SAMPLES) * canvas.width),
+            Math.floor(((y + 0.5) / SAMPLES) * canvas.height),
+            1,
+            1,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            pixel,
+          );
+          if (pixel[2] > 90 && pixel[2] > pixel[0] + 60) saturated++;
+        }
+      }
+      if (saturated / (SAMPLES * SAMPLES) > 0.55) shaderBroken.value = true;
+    };
+
     const drawFrame = (now: number) => {
       if (!gl || !currentProgram) return;
       const t = (now - startTime) / 1000;
@@ -733,6 +789,7 @@ onMounted(() => {
       gl.uniform1f(uniformLocs.time, t);
       gl.uniform3f(uniformLocs.bg, ...bgColorUniform.value);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (probePending) probeSignalFrame();
     };
 
     const render = (now: number) => {
@@ -797,7 +854,7 @@ onUnmounted(() => {
 
 <template>
   <canvas
-    v-show="isMounted && !webglUnavailable"
+    v-show="isMounted && !webglUnavailable && !shaderBroken"
     ref="canvasRef"
     class="shader-bg"
     aria-hidden="true"
@@ -849,6 +906,16 @@ onUnmounted(() => {
   z-index: 0;
   -webkit-mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
   mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
+}
+
+/* Masked WebGL canvases mis-composite in some in-app WebViews (opaque
+   blocks, content painting under the mask). On touch/narrow viewports drop
+   the fade mask; the hero edge against the ambient background is subtle. */
+@media (hover: none), (max-width: 640px) {
+  .shader-bg {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
 }
 
 /* ── Picker wrapper ──────────────────────── */

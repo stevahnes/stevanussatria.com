@@ -364,6 +364,16 @@ html:not(.dark) .company-logo.dark {
   }
 }
 
+@media (hover: none), (max-width: 640px) {
+  /* Masked, transformed marquees can paint as a solid black rectangle in
+     in-app WebViews, hiding every logo. Drop the edge-fade mask there;
+     the track still clips at the viewport edge. */
+  .marquee {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
 @media (max-width: 640px) {
   .company-carousel {
     --marquee-gap: 2.75rem;

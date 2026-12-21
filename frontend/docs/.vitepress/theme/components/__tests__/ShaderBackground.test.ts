@@ -275,6 +275,24 @@ function createMockGLContext() {
     STATIC_DRAW: 35044,
     FLOAT: 5126,
     TRIANGLE_STRIP: 5,
+    HIGH_FLOAT: 36338,
+    RGBA: 6408,
+    UNSIGNED_BYTE: 5121,
+    getShaderPrecisionFormat: vi.fn(() => ({ rangeMin: 127, rangeMax: 127, precision: 23 })),
+    readPixels: vi.fn(
+      (
+        _x: number,
+        _y: number,
+        _w: number,
+        _h: number,
+        _format: number,
+        _type: number,
+        pixels: Uint8Array,
+      ) => {
+        // Healthy Signal: mostly dark background.
+        pixels.set([24, 24, 26, 255]);
+      },
+    ),
     createShader: vi.fn(() => ({})),
     shaderSource: vi.fn(),
     compileShader: vi.fn(),
@@ -433,6 +451,92 @@ describe("ShaderBackground (WebGL lifecycle)", () => {
         "#ifdef GL_FRAGMENT_PRECISION_HIGH\n  precision highp float;\n#else\n  precision mediump float;\n#endif",
       );
     }
+  });
+
+  it("hides the canvas when fragment highp precision is unavailable", async () => {
+    // Mediump-only GPUs collapse the shader hashes/edge distances; Signal
+    // painted solid blue. The CSS ambient background carries the hero.
+    mockGL.getShaderPrecisionFormat.mockReturnValue({
+      rangeMin: 0,
+      rangeMax: 0,
+      precision: 0,
+    });
+
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    fireIdleCallbacks();
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find("canvas").attributes("style")).toContain("display: none");
+    expect(mockGL.createProgram).not.toHaveBeenCalled();
+  });
+
+  it("Signal uses a precision-safe hash, not the sin hash", async () => {
+    sessionStorage.setItem("activeShader", "signal");
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    fireIdleCallbacks();
+    await flushPromises();
+
+    const signalSource = mockGL.shaderSource.mock.calls
+      .map(([, src]) => src as string)
+      .find(src => src.includes("voronoi"));
+    expect(signalSource).toContain("vec3(.1031,.1030,.0973)");
+    expect(signalSource).not.toContain("sin(p)*43758.5453");
+  });
+
+  it("hides the canvas when the Signal pixel probe sees a saturated blue fill", async () => {
+    // Some WebView GPUs declare highp yet still collapse Signal to solid
+    // blue. The first-frame probe samples pixels and hides the canvas.
+    sessionStorage.setItem("activeShader", "signal");
+    mockGL.readPixels.mockImplementation(
+      (
+        _x: number,
+        _y: number,
+        _w: number,
+        _h: number,
+        _format: number,
+        _type: number,
+        pixels: Uint8Array,
+      ) => {
+        pixels.set([24, 100, 160, 255]);
+      },
+    );
+
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    const canvas = wrapper.find("canvas").element as HTMLCanvasElement;
+    Object.defineProperty(canvas, "offsetWidth", { value: 540, configurable: true });
+    Object.defineProperty(canvas, "offsetHeight", { value: 900, configurable: true });
+    fireIdleCallbacks();
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    expect(mockGL.readPixels).toHaveBeenCalled();
+    expect(wrapper.find("canvas").attributes("style")).toContain("display: none");
+    // Picker remains so the visitor can switch to a working shader.
+    expect(wrapper.find(".picker-toggle").exists()).toBe(true);
+  });
+
+  it("keeps the canvas visible when Signal renders mostly background", async () => {
+    sessionStorage.setItem("activeShader", "signal");
+
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    const canvas = wrapper.find("canvas").element as HTMLCanvasElement;
+    Object.defineProperty(canvas, "offsetWidth", { value: 540, configurable: true });
+    Object.defineProperty(canvas, "offsetHeight", { value: 900, configurable: true });
+    fireIdleCallbacks();
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    expect(mockGL.readPixels).toHaveBeenCalled();
+    expect(wrapper.find("canvas").attributes("style") ?? "").not.toContain("display: none");
   });
 
   it("sets up ResizeObserver on the canvas", async () => {
