@@ -524,7 +524,13 @@ const isMounted = ref(false);
 // Set when WebGL context creation fails (some in-app WebViews): the canvas
 // stays hidden instead of painting an opaque blank rectangle over the hero.
 const webglUnavailable = ref(false);
+// Set by the runtime pixel probe below when Signal collapses to a
+// saturated blue fill on this GPU. The
+// canvas hides (CSS ambient background remains) and the picker stays
+// available so the visitor can switch to a shader that renders correctly.
+const shaderBroken = ref(false);
 const showPicker = ref(false);
+let probePending = false;
 
 // Pick a random shader once per hard page load, persist through SPA navigation.
 // sessionStorage survives Vue-router pushes but is cleared on a true reload —
@@ -634,6 +640,9 @@ function switchShader(id: ShaderId) {
 
   activeShader.value = id;
   showPicker.value = false;
+  // Every shader gets a fresh chance; Signal's first frame is probed.
+  shaderBroken.value = false;
+  probePending = id === "signal";
   sessionStorage.setItem("activeShader", id);
 }
 
@@ -723,6 +732,35 @@ onMounted(() => {
     const FRAME_INTERVAL = 1000 / 30; // 30fps is indistinguishable for a slow ambient shader
     let lastFrame = 0;
 
+    // Some WebView GPUs declare highp yet still collapse Signal's Voronoi
+    // edge distance, painting a saturated blue fill instead of sparse thin
+    // lines on the dark background. Sample the first Signal frame (same
+    // task as the draw, so the drawing buffer is still valid) and hide the
+    // canvas if most samples are saturated blue. Healthy Signal is mostly
+    // background, so this cannot false-positive on a correct render.
+    const probeSignalFrame = () => {
+      probePending = false;
+      if (!gl || canvas.width === 0 || canvas.height === 0) return;
+      const SAMPLES = 24;
+      const pixel = new Uint8Array(4);
+      let saturated = 0;
+      for (let y = 0; y < SAMPLES; y++) {
+        for (let x = 0; x < SAMPLES; x++) {
+          gl.readPixels(
+            Math.floor(((x + 0.5) / SAMPLES) * canvas.width),
+            Math.floor(((y + 0.5) / SAMPLES) * canvas.height),
+            1,
+            1,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            pixel,
+          );
+          if (pixel[2] > 90 && pixel[2] > pixel[0] + 60) saturated++;
+        }
+      }
+      if (saturated / (SAMPLES * SAMPLES) > 0.55) shaderBroken.value = true;
+    };
+
     const drawFrame = (now: number) => {
       if (!gl || !currentProgram) return;
       const t = (now - startTime) / 1000;
@@ -733,6 +771,7 @@ onMounted(() => {
       gl.uniform1f(uniformLocs.time, t);
       gl.uniform3f(uniformLocs.bg, ...bgColorUniform.value);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (probePending) probeSignalFrame();
     };
 
     const render = (now: number) => {
@@ -797,7 +836,7 @@ onUnmounted(() => {
 
 <template>
   <canvas
-    v-show="isMounted && !webglUnavailable"
+    v-show="isMounted && !webglUnavailable && !shaderBroken"
     ref="canvasRef"
     class="shader-bg"
     aria-hidden="true"
