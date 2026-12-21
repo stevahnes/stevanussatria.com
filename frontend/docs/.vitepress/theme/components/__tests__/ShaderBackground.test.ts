@@ -407,6 +407,34 @@ describe("ShaderBackground (WebGL lifecycle)", () => {
     expect(mockGL.createProgram.mock.calls.length).toBeGreaterThanOrEqual(5);
   });
 
+  it("compiles every fragment shader with highp precision where available", async () => {
+    // Regression: at mediump precision the sin-based hashes and Signal's
+    // Voronoi edge distance can collapse (edge ~= 0 everywhere), so Signal
+    // painted as a solid blue fill in some in-app WebViews. Every fragment
+    // shader must request highp when the GPU supports it and only fall back
+    // to mediump otherwise.
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    // initGL compiles the active shader; precompileOthers compiles the rest.
+    fireIdleCallbacks();
+    await flushPromises();
+    fireIdleCallbacks();
+    await flushPromises();
+
+    const fragmentSources = mockGL.shaderSource.mock.calls
+      .map(([, src]) => src as string)
+      .filter(src => src.includes("gl_FragColor"));
+
+    expect(new Set(fragmentSources).size).toBe(5);
+    for (const src of fragmentSources) {
+      expect(src).toContain(
+        "#ifdef GL_FRAGMENT_PRECISION_HIGH\n  precision highp float;\n#else\n  precision mediump float;\n#endif",
+      );
+    }
+  });
+
   it("sets up ResizeObserver on the canvas", async () => {
     const observeSpy = vi.fn();
     const disconnectSpy = vi.fn();

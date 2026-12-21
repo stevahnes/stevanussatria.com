@@ -48,8 +48,20 @@ const VERT = `
 //  1. AURORA  (original – kept intact)
 // ─────────────────────────────────────────────
 
+// Precision note (applies to all five fragment shaders below): request highp
+// where the GPU supports it, falling back to mediump. The sin-based hashes
+// (fract(sin(dot(p, ...)) * 43758.5453)) and Signal's Voronoi edge distance
+// (sqrt(minD2) - sqrt(minD1), thresholded at 0.06) need more than mediump's
+// ~10-bit mantissa: on some mobile/WebView GPUs the hash and edge values
+// collapse, edge ~= 0 everywhere, and Signal paints as a solid blue fill
+// instead of thin cell edges. Do not "simplify" this back to mediump.
+
 const FRAG_AURORA = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
   precision mediump float;
+#endif
   float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 
   uniform vec2 u_resolution;
@@ -137,7 +149,11 @@ const FRAG_AURORA = `
 // ─────────────────────────────────────────────
 
 const FRAG_VELODROME = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
   precision mediump float;
+#endif
   uniform vec2 u_resolution;
   uniform float u_time;
   uniform vec3 u_bgColor;
@@ -216,7 +232,11 @@ const FRAG_VELODROME = `
 // ─────────────────────────────────────────────
 
 const FRAG_KEYS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
   precision mediump float;
+#endif
   float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 
   uniform vec2 u_resolution;
@@ -287,7 +307,11 @@ const FRAG_KEYS = `
 // ─────────────────────────────────────────────
 
 const FRAG_SIGNAL = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
   precision mediump float;
+#endif
   float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 
   uniform vec2 u_resolution;
@@ -377,7 +401,11 @@ const FRAG_SIGNAL = `
 // ─────────────────────────────────────────────
 
 const FRAG_TOPOLOGY = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
   precision mediump float;
+#endif
   float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 
   uniform vec2 u_resolution;
