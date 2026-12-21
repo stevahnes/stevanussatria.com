@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { streamText, tool } from "ai";
+import { streamText, tool, type CoreMessage } from "ai";
 import { openai } from "@ai-sdk/openai";
 import { Resend } from "resend";
 import { z } from "zod";
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
   const result = streamText({
     model: openai(process.env.OPENAI_MODEL || "gpt-5.4-mini"),
     system: buildSystemPrompt(SITE_CONTEXT),
-    messages,
+    messages: messages as CoreMessage[],
     tools: { send_email: sendEmailTool, ...clientTools },
     maxSteps: 5,
     maxTokens: 500,

@@ -16,7 +16,9 @@ import {
 // ever renders markup generated from Markdown itself.
 marked.use({
   renderer: {
-    html: ({ text }: { text: string }) => escapeRawHtml(text),
+    html(token) {
+      return escapeRawHtml(token.text);
+    },
   },
 });
 
@@ -914,11 +916,7 @@ watch(
                 <p class="discovery-title">{{ DISCOVERY_COPY[msg.discovery].title }}</p>
                 <p class="discovery-body">{{ DISCOVERY_COPY[msg.discovery].body }}</p>
                 <div class="discovery-actions">
-                  <button
-                    type="button"
-                    class="discovery-do"
-                    @click="runDiscovery(msg.discovery)"
-                  >
+                  <button type="button" class="discovery-do" @click="runDiscovery(msg.discovery)">
                     {{ DISCOVERY_COPY[msg.discovery].actionLabel }}
                   </button>
                   <button
