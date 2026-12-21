@@ -802,4 +802,14 @@ describe("Console", () => {
     await wrapper.vm.$nextTick();
     expect(wrapper.find(".console-panel").classes().join(" ")).not.toBe(initialClasses);
   });
+
+  it("opens via the openTerminal event from Advocado", async () => {
+    wrapper = mount(Console);
+    await flushPromises();
+    window.dispatchEvent(new CustomEvent("openTerminal", { detail: { command: "help" } }));
+    await flushPromises();
+    await new Promise(r => setTimeout(r, 1600));
+    await flushPromises();
+    expect(wrapper.find(".console-panel").exists()).toBe(true);
+  });
 });

@@ -677,6 +677,8 @@ describe("Chat", () => {
     expect(bodies).toHaveLength(2);
     expect(bodies[0].continuation).toBe(false);
     expect(bodies[1].continuation).toBe(true);
+    const undo = wrapper.find(".action-chip-undo");
+    if (undo.exists()) await undo.trigger("click");
   });
 
   it("renders a discovery card and opens the terminal on tap", async () => {
