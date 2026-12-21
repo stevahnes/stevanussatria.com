@@ -97,7 +97,12 @@ const trackStyle = computed(() => ({
 </script>
 
 <template>
-  <section v-if="hasCompanies" class="company-carousel" data-advocado="company-strip" :aria-labelledby="titleId">
+  <section
+    v-if="hasCompanies"
+    class="company-carousel"
+    data-advocado="company-strip"
+    :aria-labelledby="titleId"
+  >
     <h2 :id="titleId" class="carousel-title">{{ title }}</h2>
 
     <!-- Primary logos load eagerly: lazy loading inside a transformed,
