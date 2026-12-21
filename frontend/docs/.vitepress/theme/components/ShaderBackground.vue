@@ -493,6 +493,9 @@ const FRAG_MAP: Record<ShaderId, string> = {
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const isMounted = ref(false);
+// Set when WebGL context creation fails (some in-app WebViews): the canvas
+// stays hidden instead of painting an opaque blank rectangle over the hero.
+const webglUnavailable = ref(false);
 const showPicker = ref(false);
 
 // Pick a random shader once per hard page load, persist through SPA navigation.
@@ -663,7 +666,10 @@ onMounted(() => {
     if (!canvas) return;
 
     gl = canvas.getContext("webgl");
-    if (!gl) return;
+    if (!gl) {
+      webglUnavailable.value = true;
+      return;
+    }
 
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -762,7 +768,12 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <canvas v-show="isMounted" ref="canvasRef" class="shader-bg" aria-hidden="true" />
+  <canvas
+    v-show="isMounted && !webglUnavailable"
+    ref="canvasRef"
+    class="shader-bg"
+    aria-hidden="true"
+  />
 
   <!-- Shader picker -->
   <Transition name="fade">

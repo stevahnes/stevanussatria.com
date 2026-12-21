@@ -373,6 +373,23 @@ describe("ShaderBackground (WebGL lifecycle)", () => {
     expect(mockGL.linkProgram).toHaveBeenCalled();
   });
 
+  it("hides the canvas when WebGL context creation fails", async () => {
+    // Some in-app WebViews return null here; a visible canvas would paint
+    // an opaque blank rectangle over the hero.
+    HTMLCanvasElement.prototype.getContext = vi.fn(
+      () => null,
+    ) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    fireIdleCallbacks();
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find("canvas").isVisible()).toBe(false);
+  });
+
   it("pre-compiles remaining shaders during idle time", async () => {
     wrapper = mount(ShaderBackground);
     await flushPromises();
