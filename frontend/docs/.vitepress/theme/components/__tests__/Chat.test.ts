@@ -713,11 +713,9 @@ describe("Chat", () => {
   });
 
   it("never executes an off-registry tool call", async () => {
-    const mockFetch = vi
-      .fn()
-      .mockResolvedValue(
-        streamOf(['9:{"toolCallId":"t3","toolName":"navigate","args":{"page":"https://evil.example"}}']),
-      );
+    const evilCall =
+      '9:{"toolCallId":"t3","toolName":"navigate","args":{"page":"https://evil.example"}}';
+    const mockFetch = vi.fn().mockResolvedValue(streamOf([evilCall]));
     vi.stubGlobal("fetch", mockFetch);
 
     seedExpandedSession();
