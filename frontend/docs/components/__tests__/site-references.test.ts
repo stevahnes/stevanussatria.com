@@ -132,10 +132,7 @@ describe("site references", () => {
   });
 
   it("no external hotlinked images outside the CSP allowlist", () => {
-    const pattern = new RegExp(
-      String.raw`(https?://[^\s"'()]+${IMAGE_EXTENSION_PATTERN})`,
-      "g",
-    );
+    const pattern = new RegExp(String.raw`(https?://[^\s"'()]+${IMAGE_EXTENSION_PATTERN})`, "g");
     const blocked = collect(pattern).filter(ref => {
       if (ref.target.startsWith("https://www.stevanussatria.com/")) return false;
       return !EXTERNAL_IMAGE_ALLOWLIST.some(host => ref.target.includes(host));
