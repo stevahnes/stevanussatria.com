@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, extname, join, relative, resolve, sep } from "node:path";
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -90,9 +90,11 @@ function format(refs: Reference[]): string {
  * "/../secret" must count as missing, never escape docs/ or docs/public/.
  */
 function existsUnder(baseDir: string, urlPath: string): boolean {
+  if (urlPath.split("/").includes("..")) return false;
   const base = resolve(baseDir);
   const candidate = resolve(base, `.${urlPath}`);
-  if (candidate !== base && !candidate.startsWith(base + sep)) return false;
+  const rel = relative(base, candidate);
+  if (rel.startsWith(`..${sep}`) || rel === ".." || isAbsolute(rel)) return false;
   return existsSync(candidate);
 }
 
