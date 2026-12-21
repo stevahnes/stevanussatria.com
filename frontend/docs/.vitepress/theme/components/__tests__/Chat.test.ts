@@ -801,16 +801,14 @@ describe("Chat", () => {
     vi.useFakeTimers();
     try {
       wrapper = mount(Chat);
-      await flushPromises();
+      await vi.advanceTimersByTimeAsync(0);
       expect(wrapper.find(".advocado-nudge").exists()).toBe(false);
 
       await vi.advanceTimersByTimeAsync(51000);
-      await flushPromises();
       expect(wrapper.find(".advocado-nudge").exists()).toBe(true);
       expect(wrapper.text()).toContain("Psst, this site has a terminal");
 
       await wrapper.find(".advocado-nudge .discovery-dismiss").trigger("click");
-      await flushPromises();
       expect(wrapper.find(".advocado-nudge").exists()).toBe(false);
       expect(sessionStorage.getItem("advocadoNudgeDone")).toBe("true");
     } finally {
