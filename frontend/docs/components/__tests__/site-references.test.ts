@@ -28,6 +28,9 @@ const EXTERNAL_IMAGE_ALLOWLIST = [
 ];
 
 const IMAGE_EXTENSIONS = [".webp", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".avif"];
+// Hard-coded alternation (keep in sync with IMAGE_EXTENSIONS) so no
+// string escaping is needed to build the reference patterns below.
+const IMAGE_EXTENSION_PATTERN = String.raw`\.(?:webp|png|jpeg|jpg|gif|svg|avif)`;
 const SCAN_EXTENSIONS = [".md", ".vue", ".ts", ".mts", ".css", ".json", ".webmanifest"];
 
 function walk(dir: string): string[] {
@@ -116,8 +119,10 @@ function existsUnder(baseDir: string, urlPath: string): boolean {
 
 describe("site references", () => {
   it("every local image reference exists under docs/public/", () => {
-    const extensions = IMAGE_EXTENSIONS.join("|").replace(/\./g, "\\.");
-    const pattern = new RegExp(String.raw`["'(\s:](/[A-Za-z0-9_./-]+(?:${extensions}))`, "g");
+    const pattern = new RegExp(
+      String.raw`["'(\s:](/[A-Za-z0-9_./-]+${IMAGE_EXTENSION_PATTERN})`,
+      "g",
+    );
     const missing = collect(pattern)
       // Absolute URLs (https://www.stevanussatria.com/me.webp) capture as
       // "//www..." here; those are covered by the external-image check.
@@ -127,8 +132,10 @@ describe("site references", () => {
   });
 
   it("no external hotlinked images outside the CSP allowlist", () => {
-    const extensions = IMAGE_EXTENSIONS.join("|").replace(/\./g, "\\.");
-    const pattern = new RegExp(String.raw`(https?://[^\s"'()]+(?:${extensions}))`, "g");
+    const pattern = new RegExp(
+      String.raw`(https?://[^\s"'()]+${IMAGE_EXTENSION_PATTERN})`,
+      "g",
+    );
     const blocked = collect(pattern).filter(ref => {
       if (ref.target.startsWith("https://www.stevanussatria.com/")) return false;
       return !EXTERNAL_IMAGE_ALLOWLIST.some(host => ref.target.includes(host));
