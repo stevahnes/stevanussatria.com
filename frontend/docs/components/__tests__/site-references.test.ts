@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -85,17 +85,33 @@ function format(refs: Reference[]): string {
 
 /**
  * Existence check for a site-absolute URL path under a base directory.
- * References come from content files, so resolve and require containment
- * inside the base before touching the filesystem: a target like
- * "/../secret" must count as missing, never escape docs/ or docs/public/.
+ * References come from content files, so never touch the filesystem with a
+ * content-derived path: walk the base once and check set membership of the
+ * normalised relative path. A target like "/../secret" simply won't match.
  */
+const existingCache = new Map<string, Set<string>>();
+
+function existingUnder(baseDir: string): Set<string> {
+  const cached = existingCache.get(baseDir);
+  if (cached) return cached;
+  const found = new Set<string>();
+  const visit = (dir: string, prefix: string) => {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir)) {
+      const rel = prefix ? `${prefix}/${entry}` : entry;
+      if (statSync(join(dir, entry)).isDirectory()) visit(join(dir, entry), rel);
+      else found.add(rel);
+    }
+  };
+  visit(baseDir, "");
+  existingCache.set(baseDir, found);
+  return found;
+}
+
 function existsUnder(baseDir: string, urlPath: string): boolean {
-  if (urlPath.split("/").includes("..")) return false;
-  const base = resolve(baseDir);
-  const candidate = resolve(base, `.${urlPath}`);
-  const rel = relative(base, candidate);
-  if (rel.startsWith(`..${sep}`) || rel === ".." || isAbsolute(rel)) return false;
-  return existsSync(candidate);
+  const rel = urlPath.replace(/^\/+/, "");
+  if (!rel || rel.split("/").includes("..")) return false;
+  return existingUnder(baseDir).has(rel);
 }
 
 describe("site references", () => {
