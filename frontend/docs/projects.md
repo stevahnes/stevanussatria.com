@@ -27,7 +27,7 @@ features:
       alt: AI meal tracker to keep my macros in check
     title: Plate
     details: AI meal tracker to keep my macros in check
-    link: https://plate.stevanus-satria.workers.dev
+    link: https://plate.stevanussatria.com
     target: _blank
   - icon:
       src: /projects/3d-printing.webp
