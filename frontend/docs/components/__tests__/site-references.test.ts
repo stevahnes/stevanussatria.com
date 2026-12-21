@@ -118,7 +118,11 @@ describe("site references", () => {
   it("every local image reference exists under docs/public/", () => {
     const extensions = IMAGE_EXTENSIONS.join("|").replace(/\./g, "\\.");
     const pattern = new RegExp(String.raw`["'(\s:](/[A-Za-z0-9_./-]+(?:${extensions}))`, "g");
-    const missing = collect(pattern).filter(ref => !existsUnder(publicDir, ref.target));
+    const missing = collect(pattern)
+      // Absolute URLs (https://www.stevanussatria.com/me.webp) capture as
+      // "//www..." here; those are covered by the external-image check.
+      .filter(ref => !ref.target.startsWith("//"))
+      .filter(ref => !existsUnder(publicDir, ref.target));
     expect(missing, `Missing local images:\n${format(missing)}`).toEqual([]);
   });
 
