@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, extname, join, relative, resolve } from "node:path";
+import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -83,11 +83,24 @@ function format(refs: Reference[]): string {
   return refs.map(r => `${r.file}:${r.line} -> ${r.target}`).join("\n");
 }
 
+/**
+ * Existence check for a site-absolute URL path under a base directory.
+ * References come from content files, so resolve and require containment
+ * inside the base before touching the filesystem: a target like
+ * "/../secret" must count as missing, never escape docs/ or docs/public/.
+ */
+function existsUnder(baseDir: string, urlPath: string): boolean {
+  const base = resolve(baseDir);
+  const candidate = resolve(base, `.${urlPath}`);
+  if (candidate !== base && !candidate.startsWith(base + sep)) return false;
+  return existsSync(candidate);
+}
+
 describe("site references", () => {
   it("every local image reference exists under docs/public/", () => {
     const extensions = IMAGE_EXTENSIONS.join("|").replace(/\./g, "\\.");
     const pattern = new RegExp(String.raw`["'(\s:](/[A-Za-z0-9_./-]+(?:${extensions}))`, "g");
-    const missing = collect(pattern).filter(ref => !existsSync(join(publicDir, ref.target)));
+    const missing = collect(pattern).filter(ref => !existsUnder(publicDir, ref.target));
     expect(missing, `Missing local images:\n${format(missing)}`).toEqual([]);
   });
 
@@ -117,11 +130,9 @@ describe("site references", () => {
       if (path.startsWith("/assets/")) return false; // hashed build assets
       const ext = extname(path);
       if (IMAGE_EXTENSIONS.includes(ext)) return false; // covered above
-      if (ext) return !existsSync(join(publicDir, path)); // e.g. .txt, .webmanifest
+      if (ext) return !existsUnder(publicDir, path); // e.g. .txt, .webmanifest
       const page = path.replace(/\.html$/, "").replace(/^\//, "");
-      return !(
-        existsSync(join(docsDir, `${page}.md`)) || existsSync(join(docsDir, page, "index.md"))
-      );
+      return !(existsUnder(docsDir, `/${page}.md`) || existsUnder(docsDir, `/${page}/index.md`));
     });
     expect(broken, `Broken internal links:\n${format(broken)}`).toEqual([]);
   });
