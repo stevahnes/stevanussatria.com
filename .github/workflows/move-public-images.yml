@@ -1,0 +1,26 @@
+name: Move public images (one-off, self-cleaning)
+
+on:
+  push:
+    branches: [chore/public-images-reorg]
+    paths: [.github/workflows/move-public-images.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: chore/public-images-reorg
+      - name: Move images and clean up
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash scripts/move-public-images.sh
+          git rm .github/workflows/move-public-images.yml scripts/move-public-images.sh
+          git add -A
+          git commit -m "chore: move public images into folders"
+          git push origin HEAD:chore/public-images-reorg
