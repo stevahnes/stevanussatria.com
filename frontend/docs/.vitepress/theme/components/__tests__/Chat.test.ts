@@ -796,4 +796,25 @@ describe("Chat", () => {
     await flushPromises();
     expect(wrapper.find(".discovery-card").exists()).toBe(false);
   });
+
+  it("shows one discovery nudge after browsing, dismissible for the session", async () => {
+    vi.useFakeTimers();
+    try {
+      wrapper = mount(Chat);
+      await flushPromises();
+      expect(wrapper.find(".advocado-nudge").exists()).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(51000);
+      await flushPromises();
+      expect(wrapper.find(".advocado-nudge").exists()).toBe(true);
+      expect(wrapper.text()).toContain("Psst, this site has a terminal");
+
+      await wrapper.find(".advocado-nudge .discovery-dismiss").trigger("click");
+      await flushPromises();
+      expect(wrapper.find(".advocado-nudge").exists()).toBe(false);
+      expect(sessionStorage.getItem("advocadoNudgeDone")).toBe("true");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
