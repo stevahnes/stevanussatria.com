@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [vue()],
   resolve: {
     alias: {
-      "/advocado.webp": fileStub,
+      "/brand/advocado.webp": fileStub,
     },
   },
   test: {
