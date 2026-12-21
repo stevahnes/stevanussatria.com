@@ -65,30 +65,16 @@
   --vp-home-hero-name-color: transparent;
   --vp-home-hero-name-background: -webkit-linear-gradient(120deg, #0066b2 30%, #00c2a8);
 
-  --vp-home-hero-image-background-image: linear-gradient(-45deg, #0066b2 50%, #00c2a8 50%);
-  --vp-home-hero-image-filter: blur(44px);
-}
-
-@media (min-width: 640px) {
-  :root {
-    --vp-home-hero-image-filter: blur(56px);
-  }
-}
-
-@media (min-width: 960px) {
-  :root {
-    --vp-home-hero-image-filter: blur(68px);
-  }
+  /* No saturated hero glow: the shader canvas provides the hero backdrop,
+     and a blurred gradient can paint as a hard-edged block in WebViews
+     that mishandle the filter. */
+  --vp-home-hero-image-background-image: none;
+  --vp-home-hero-image-filter: none;
 }
 
 .VPHome .VPHero {
   position: relative;
   overflow: hidden;
-}
-
-.VPHome .VPHero {
-  --vp-home-hero-image-background-image: none;
-  --vp-home-hero-image-filter: none;
 }
 
 .VPHome .VPHero .container {
@@ -118,25 +104,102 @@
 }
 
 /**
- * Ambient background: subtle animated gradient blobs that give glass
- * elements something to refract. Keeps content contrast intact.
+ * Ambient background: barely-there colour tints anchored outside the
+ * corners with very wide falloffs, so no zone edge is visible in the
+ * viewport. Alphas stay in the 1.5-4.5% range; the base remains the
+ * near-neutral --vp-c-bg. Static, no centre blob.
  * -------------------------------------------------------------------------- */
 
 body {
   background:
-    radial-gradient(ellipse 60% 50% at 15% 80%, rgba(0, 102, 178, 0.06) 0%, transparent 70%),
-    radial-gradient(ellipse 50% 60% at 85% 20%, rgba(0, 194, 168, 0.05) 0%, transparent 70%),
+    radial-gradient(
+      ellipse 170% 130% at -35% -25%,
+      rgba(0, 102, 178, 0.025) 0%,
+      rgba(0, 102, 178, 0.012) 45%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 160% 125% at 135% -20%,
+      rgba(0, 194, 168, 0.02) 0%,
+      rgba(0, 194, 168, 0.01) 45%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 170% 135% at 125% 135%,
+      rgba(124, 93, 250, 0.018) 0%,
+      rgba(124, 93, 250, 0.009) 45%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 150% 120% at -25% 130%,
+      rgba(245, 166, 35, 0.012) 0%,
+      rgba(245, 166, 35, 0.006) 45%,
+      transparent 100%
+    ),
     var(--vp-c-bg);
   background-attachment: fixed;
 }
 
 .dark body {
   background:
-    radial-gradient(ellipse 60% 50% at 15% 80%, rgba(0, 102, 178, 0.12) 0%, transparent 70%),
-    radial-gradient(ellipse 50% 60% at 85% 20%, rgba(0, 194, 168, 0.08) 0%, transparent 70%),
-    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(0, 60, 120, 0.06) 0%, transparent 70%),
+    radial-gradient(
+      ellipse 170% 130% at -35% -25%,
+      rgba(0, 102, 178, 0.045) 0%,
+      rgba(0, 102, 178, 0.022) 45%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 160% 125% at 135% -20%,
+      rgba(0, 194, 168, 0.035) 0%,
+      rgba(0, 194, 168, 0.017) 45%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 170% 135% at 125% 135%,
+      rgba(124, 93, 250, 0.03) 0%,
+      rgba(124, 93, 250, 0.015) 45%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 150% 120% at -25% 130%,
+      rgba(245, 166, 35, 0.015) 0%,
+      rgba(245, 166, 35, 0.007) 45%,
+      transparent 100%
+    ),
     var(--vp-c-bg);
   background-attachment: fixed;
+}
+
+/* Fine grain overlay: dithers the ambient gradients so 8-bit banding
+   contours do not form. Static and pointer-transparent. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+.dark body::before {
+  opacity: 0.03;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    background-attachment: scroll;
+  }
+}
+
+/* Fixed attachment is janky or mis-rendered in many mobile browsers and
+   in-app WebViews (the ambient gradients can collapse into a saturated
+   block); scrolling attachment keeps the same tints without the bug. */
+@media (hover: none), (max-width: 640px) {
+  body,
+  .dark body {
+    background-attachment: scroll;
+  }
 }
 
 /**

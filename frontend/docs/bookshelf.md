@@ -34,7 +34,7 @@ const bookshelfData = [
     "authorOrHost": "Robert Kiyosaki",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=Rich+Dad+Poor+Dad",
-    "coverImage": "https://books.google.com/books/content?id=kRqeDwAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-rich-dad-poor-dad.webp"
   },
   {
     "id": "book-when-breath-becomes-air",
@@ -43,7 +43,7 @@ const bookshelfData = [
     "authorOrHost": "Paul Kalanithi",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=When+Breath+Becomes+Air",
-    "coverImage": "https://books.google.com/books/content?id=13vRjgEACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+    "coverImage": "/bookshelf/book-when-breath-becomes-air.webp"
   },
   {
     "id": "book-a-promised-land",
@@ -52,7 +52,7 @@ const bookshelfData = [
     "authorOrHost": "Barack Obama",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=A+Promised+Land",
-    "coverImage": "https://books.google.com/books/content?id=hvr4DwAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-a-promised-land.webp"
   },
   {
     "id": "book-untamed",
@@ -61,7 +61,7 @@ const bookshelfData = [
     "authorOrHost": "Glennon Doyle",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=Untamed+Glennon+Doyle",
-    "coverImage": "https://books.google.com/books/content?id=rQumDwAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-untamed.webp"
   },
   {
     "id": "book-scrum-art-of-doing-twice",
@@ -70,7 +70,7 @@ const bookshelfData = [
     "authorOrHost": "Jeff Sutherland",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=Scrum+Jeff+Sutherland",
-    "coverImage": "https://books.google.com/books/content?id=_AdFDwAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-scrum-art-of-doing-twice.webp"
   },
   {
     "id": "book-journey-of-ibn-fattouma",
@@ -79,7 +79,7 @@ const bookshelfData = [
     "authorOrHost": "Naguib Mahfouz",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=The+Journey+of+Ibn+Fattouma",
-    "coverImage": "https://books.google.com/books/content?id=KEmBAAAAIAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+    "coverImage": "/bookshelf/book-journey-of-ibn-fattouma.webp"
   },
   {
     "id": "book-marley-and-me",
@@ -88,7 +88,7 @@ const bookshelfData = [
     "authorOrHost": "John Grogan",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=Marley+and+Me",
-    "coverImage": "https://books.google.com/books/content?id=vUvhik7hJgYC&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-marley-and-me.webp"
   },
   {
     "id": "book-percy-jackson-series",
@@ -97,7 +97,7 @@ const bookshelfData = [
     "authorOrHost": "Rick Riordan",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=Percy+Jackson+and+the+Olympians",
-    "coverImage": "https://books.google.com/books/content?id=X58EqptgJV8C&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-percy-jackson-series.webp"
   },
   {
     "id": "book-have-a-little-faith",
@@ -106,7 +106,7 @@ const bookshelfData = [
     "authorOrHost": "Mitch Albom",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=Have+a+Little+Faith",
-    "coverImage": "https://books.google.com/books/content?id=4eqYAAAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-have-a-little-faith.webp"
   },
   {
     "id": "book-tis-a-memoir",
@@ -115,7 +115,7 @@ const bookshelfData = [
     "authorOrHost": "Frank McCourt",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=Tis+A+Memoir+Frank+McCourt",
-    "coverImage": "https://books.google.com/books/content?id=CfPWhC7NKlcC&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-tis-a-memoir.webp"
   },
   {
     "id": "book-tuesdays-with-morrie",
@@ -124,7 +124,7 @@ const bookshelfData = [
     "authorOrHost": "Mitch Albom",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=Tuesdays+with+Morrie",
-    "coverImage": "https://books.google.com/books/content?id=z2z_6hLoPmgC&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-tuesdays-with-morrie.webp"
   },
   {
     "id": "book-the-little-prince",
@@ -133,7 +133,7 @@ const bookshelfData = [
     "authorOrHost": "Antoine de Saint-Exupery",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=The+Little+Prince",
-    "coverImage": "https://books.google.com/books/content?id=Tar-EAAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-the-little-prince.webp"
   },
   {
     "id": "book-discourse-method-meditations",
@@ -142,7 +142,7 @@ const bookshelfData = [
     "authorOrHost": "Rene Descartes",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=Discourse+on+Method+Meditations",
-    "coverImage": "https://books.google.com/books/content?id=F2wphxvBBDkC&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-discourse-method-meditations.webp"
   },
   {
     "id": "book-five-people-you-meet-in-heaven",
@@ -151,7 +151,7 @@ const bookshelfData = [
     "authorOrHost": "Mitch Albom",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=The+Five+People+You+Meet+in+Heaven",
-    "coverImage": "https://books.google.com/books/content?id=dUeZAAAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-five-people-you-meet-in-heaven.webp"
   },
   {
     "id": "book-hunger-games-trilogy",
@@ -160,7 +160,7 @@ const bookshelfData = [
     "authorOrHost": "Suzanne Collins",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=The+Hunger+Games+Trilogy",
-    "coverImage": "https://books.google.com/books/content?id=HFZnPwAACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+    "coverImage": "/bookshelf/book-hunger-games-trilogy.webp"
   },
   {
     "id": "book-angelas-ashes",
@@ -169,7 +169,7 @@ const bookshelfData = [
     "authorOrHost": "Frank McCourt",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=Angela%27s+Ashes",
-    "coverImage": "https://books.google.com/books/content?id=lhFHPgAACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+    "coverImage": "/bookshelf/book-angelas-ashes.webp"
   },
   {
     "id": "book-candide",
@@ -178,7 +178,7 @@ const bookshelfData = [
     "authorOrHost": "Voltaire",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=Candide+Voltaire",
-    "coverImage": "https://books.google.com/books/content?id=9UAMhMxslz8C&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+    "coverImage": "/bookshelf/book-candide.webp"
   },
   {
     "id": "book-for-one-more-day",
@@ -187,7 +187,7 @@ const bookshelfData = [
     "authorOrHost": "Mitch Albom",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=For+One+More+Day",
-    "coverImage": "https://books.google.com/books/content?id=rUaZAAAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-for-one-more-day.webp"
   },
   {
     "id": "book-the-alchemist",
@@ -196,7 +196,7 @@ const bookshelfData = [
     "authorOrHost": "Paulo Coelho",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=The+Alchemist+Paulo+Coelho",
-    "coverImage": "https://books.google.com/books/content?id=FEL8DlqjYEkC&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-the-alchemist.webp"
   },
   {
     "id": "book-battle-hymn-of-the-tiger-mother",
@@ -205,7 +205,7 @@ const bookshelfData = [
     "authorOrHost": "Amy Chua",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=Battle+Hymn+of+the+Tiger+Mother",
-    "coverImage": "https://books.google.com/books/content?id=QsEaN-leF7QC&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-battle-hymn-of-the-tiger-mother.webp"
   },
   {
     "id": "book-charlie-chan-hock-chye",
@@ -214,7 +214,7 @@ const bookshelfData = [
     "authorOrHost": "Sonny Liew",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=The+Art+of+Charlie+Chan+Hock+Chye",
-    "coverImage": "https://books.google.com/books/content?id=rYYEDAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+    "coverImage": "/bookshelf/book-charlie-chan-hock-chye.webp"
   },
   {
     "id": "book-the-trolley-problem",
@@ -223,7 +223,7 @@ const bookshelfData = [
     "authorOrHost": "Thomas Cathcart and Daniel Klein",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=The+Trolley+Problem+Cathcart",
-    "coverImage": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1404580658i/17740627.jpg"
+    "coverImage": "/bookshelf/book-the-trolley-problem.webp"
   },
   {
     "id": "book-first-phone-call-from-heaven",
@@ -232,7 +232,7 @@ const bookshelfData = [
     "authorOrHost": "Mitch Albom",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=The+First+Phone+Call+from+Heaven",
-    "coverImage": "https://books.google.com/books/content?id=PjvZswEACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+    "coverImage": "/bookshelf/book-first-phone-call-from-heaven.webp"
   },
   {
     "id": "book-magic-strings-of-frankie-presto",
@@ -241,7 +241,7 @@ const bookshelfData = [
     "authorOrHost": "Mitch Albom",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=The+Magic+Strings+of+Frankie+Presto",
-    "coverImage": "https://books.google.com/books/content?id=lqantAEACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+    "coverImage": "/bookshelf/book-magic-strings-of-frankie-presto.webp"
   },
   {
     "id": "book-next-person-you-meet-in-heaven",
@@ -250,7 +250,7 @@ const bookshelfData = [
     "authorOrHost": "Mitch Albom",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=The+Next+Person+You+Meet+in+Heaven",
-    "coverImage": "https://books.google.com/books/content?id=XftNDwAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-next-person-you-meet-in-heaven.webp"
   },
   {
     "id": "book-heroes-of-olympus-series",
@@ -259,7 +259,7 @@ const bookshelfData = [
     "authorOrHost": "Rick Riordan",
     "status": "completed",
     "link": "https://www.goodreads.com/search?q=The+Heroes+of+Olympus",
-    "coverImage": "https://books.google.com/books/content?id=zQd7DwAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-heroes-of-olympus-series.webp"
   },
   {
     "id": "podcast-doac-ryan-holiday",
@@ -268,7 +268,7 @@ const bookshelfData = [
     "authorOrHost": "The Diary of a CEO with Steven Bartlett",
     "status": "completed",
     "link": "https://www.youtube.com/results?search_query=diary+of+a+ceo+ryan+holiday",
-    "coverImage": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/69/af/0d/69af0ddd-1e0f-7ae3-c84b-88f18e31ad0c/mza_14445920128472365296.png/600x600bb.jpg"
+    "coverImage": "/bookshelf/podcast-doac-ryan-holiday.webp"
   },
   {
     "id": "podcast-doac-anna-lembke-dopamine",
@@ -277,7 +277,7 @@ const bookshelfData = [
     "authorOrHost": "The Diary of a CEO with Steven Bartlett",
     "status": "completed",
     "link": "https://www.youtube.com/results?search_query=diary+of+a+ceo+anna+lembke+dopamine",
-    "coverImage": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/69/af/0d/69af0ddd-1e0f-7ae3-c84b-88f18e31ad0c/mza_14445920128472365296.png/600x600bb.jpg"
+    "coverImage": "/bookshelf/podcast-doac-anna-lembke-dopamine.webp"
   },
   {
     "id": "podcast-doac-morgan-housel-savings",
@@ -286,7 +286,7 @@ const bookshelfData = [
     "authorOrHost": "The Diary of a CEO with Steven Bartlett",
     "status": "completed",
     "link": "https://www.youtube.com/results?search_query=diary+of+a+ceo+morgan+housel",
-    "coverImage": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/69/af/0d/69af0ddd-1e0f-7ae3-c84b-88f18e31ad0c/mza_14445920128472365296.png/600x600bb.jpg"
+    "coverImage": "/bookshelf/podcast-doac-morgan-housel-savings.webp"
   },
   {
     "id": "podcast-potterless",
@@ -295,7 +295,7 @@ const bookshelfData = [
     "authorOrHost": "Mike Schubert",
     "status": "completed",
     "link": "https://open.spotify.com/show/5u9XwKfA8s0KTL6Z7N8Q6m",
-    "coverImage": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/57/f9/2f/57f92f1f-f97a-9e74-0003-4867e3a6fe62/mza_6050806282556514841.jpeg/600x600bb.jpg"
+    "coverImage": "/bookshelf/podcast-potterless.webp"
   },
   {
     "id": "podcast-ai-daily-brief",
@@ -304,7 +304,7 @@ const bookshelfData = [
     "authorOrHost": "NLW",
     "status": "paused",
     "link": "https://open.spotify.com/show/4Yh6P6nQ2I6f8NQjXk8qFQ",
-    "coverImage": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/9c/78/d8/9c78d82d-a2d1-a026-6ca2-f92ea61be9ae/mza_18421328158594577747.jpg/600x600bb.jpg"
+    "coverImage": "/bookshelf/podcast-ai-daily-brief.webp"
   },
   {
     "id": "podcast-start-here",
@@ -313,7 +313,7 @@ const bookshelfData = [
     "authorOrHost": "ABC News",
     "status": "paused",
     "link": "https://open.spotify.com/show/2T7j0S8mLqf6Sk8y7D1v5K",
-    "coverImage": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts122/v4/2e/b5/e2/2eb5e266-1312-4e77-565d-5f7c28f61b24/mza_4079247101203743703.jpg/600x600bb.jpg"
+    "coverImage": "/bookshelf/podcast-start-here.webp"
   },
   {
     "id": "podcast-today-in-focus",
@@ -322,7 +322,7 @@ const bookshelfData = [
     "authorOrHost": "The Guardian",
     "status": "paused",
     "link": "https://open.spotify.com/show/4vQfD7DkQxVYwVj5X2kG1f",
-    "coverImage": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts126/v4/f1/13/71/f113715f-56e4-f542-a08c-b5890c0841bc/mza_18228009703397905678.jpg/600x600bb.jpg"
+    "coverImage": "/bookshelf/podcast-today-in-focus.webp"
   },
   {
     "id": "movie-memento",
@@ -331,7 +331,7 @@ const bookshelfData = [
     "authorOrHost": "Christopher Nolan",
     "status": "completed",
     "link": "https://www.google.com/search?q=Memento+movie",
-    "coverImage": "https://upload.wikimedia.org/wikipedia/en/c/c7/Memento_poster.jpg"
+    "coverImage": "/bookshelf/movie-memento.webp"
   },
   {
     "id": "movie-inception",
@@ -340,7 +340,7 @@ const bookshelfData = [
     "authorOrHost": "Christopher Nolan",
     "status": "completed",
     "link": "https://www.google.com/search?q=Inception+movie",
-    "coverImage": "https://m.media-amazon.com/images/M/MV5BMjAxMzY3NjcxNF5BMl5BanBnXkFtZTcwNTI5OTM0Mw@@._V1_.jpg"
+    "coverImage": "/bookshelf/movie-inception.webp"
   },
   {
     "id": "movie-f1",
@@ -349,7 +349,7 @@ const bookshelfData = [
     "authorOrHost": "Joseph Kosinski",
     "status": "completed",
     "link": "https://www.google.com/search?q=F1+movie",
-    "coverImage": "https://posterhubstudio.com/cdn/shop/files/F1LEFILM.jpg"
+    "coverImage": "/bookshelf/movie-f1.webp"
   },
   {
     "id": "movie-minority-report",
@@ -358,7 +358,7 @@ const bookshelfData = [
     "authorOrHost": "Steven Spielberg",
     "status": "completed",
     "link": "https://www.google.com/search?q=Minority+Report+movie",
-    "coverImage": "https://upload.wikimedia.org/wikipedia/en/4/44/Minority_Report_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail_unscaled"
+    "coverImage": "/bookshelf/movie-minority-report.webp"
   },
   {
     "id": "show-how-i-met-your-mother",
@@ -367,7 +367,7 @@ const bookshelfData = [
     "authorOrHost": "Carter Bays & Craig Thomas",
     "status": "completed",
     "link": "https://www.google.com/search?q=How+I+Met+Your+Mother",
-    "coverImage": "https://static.wikia.nocookie.net/himym/images/4/46/HIMYM_poster.jpg/revision/latest?cb=20220215204714"
+    "coverImage": "/bookshelf/show-how-i-met-your-mother.webp"
   },
   {
     "id": "show-the-good-place",
@@ -376,7 +376,7 @@ const bookshelfData = [
     "authorOrHost": "Michael Schur",
     "status": "completed",
     "link": "https://www.google.com/search?q=The+Good+Place",
-    "coverImage": "https://upload.wikimedia.org/wikipedia/en/8/84/The_Good_Place_season_1.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original"
+    "coverImage": "/bookshelf/show-the-good-place.webp"
   },
   {
     "id": "show-the-residence",
@@ -385,7 +385,7 @@ const bookshelfData = [
     "authorOrHost": "Paul William Davies",
     "status": "completed",
     "link": "https://www.google.com/search?q=The+Residence+Netflix",
-    "coverImage": "https://thumb.wikimedia.org/wikipedia/en/thumb/7/7b/The_Residence_%28TV_series%29.jpg/250px-The_Residence_%28TV_series%29.jpg?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail"
+    "coverImage": "/bookshelf/show-the-residence.webp"
   },
   {
     "id": "podcast-p1-matt-and-tommy",
@@ -394,7 +394,7 @@ const bookshelfData = [
     "authorOrHost": "Matt Gallagher and Tommy Bellingham",
     "status": "consuming",
     "link": "https://open.spotify.com/show/5uHk6u9wQm2uYj8h7N5F7G",
-    "coverImage": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/24/59/3d/24593df5-3a1d-bb1e-b723-c445089853d5/mza_1203789523881052632.jpeg/600x600bb.jpg"
+    "coverImage": "/bookshelf/podcast-p1-matt-and-tommy.webp"
   },
   {
     "id": "podcast-the-newest-olympian",
@@ -403,7 +403,7 @@ const bookshelfData = [
     "authorOrHost": "Mike Schubert",
     "status": "consuming",
     "link": "https://open.spotify.com/show/1wU7Vd3Jwq1M6Wm4w3hL7r",
-    "coverImage": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/21/b1/8c/21b18c51-3734-7fdd-8113-b05631c38dc6/mza_3436610707193666304.jpeg/600x600bb.jpg"
+    "coverImage": "/bookshelf/podcast-the-newest-olympian.webp"
   },
   {
     "id": "book-project-hail-mary",
@@ -412,7 +412,7 @@ const bookshelfData = [
     "authorOrHost": "Andy Weir",
     "status": "consuming",
     "link": "https://www.goodreads.com/search?q=Project+Hail+Mary",
-    "coverImage": "https://books.google.com/books/content?id=GrYsEAAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    "coverImage": "/bookshelf/book-project-hail-mary.webp"
   }
 ];
 

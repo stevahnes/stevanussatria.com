@@ -48,8 +48,22 @@ const VERT = `
 //  1. AURORA  (original – kept intact)
 // ─────────────────────────────────────────────
 
+// Precision note (applies to all five fragment shaders below): request highp
+// where the GPU supports it, falling back to mediump. The sin-based hashes
+// (fract(sin(dot(p, ...)) * 43758.5453)) and Signal's Voronoi edge distance
+// (sqrt(minD2) - sqrt(minD1), thresholded at 0.06) need more than mediump's
+// ~10-bit mantissa: on some mobile/WebView GPUs the hash and edge values
+// collapse, edge ~= 0 everywhere, and Signal paints as a solid blue fill
+// instead of thin cell edges. Do not "simplify" this back to mediump.
+
 const FRAG_AURORA = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
   precision mediump float;
+#endif
+  float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+
   uniform vec2 u_resolution;
   uniform float u_time;
   uniform vec3 u_bgColor;
@@ -89,15 +103,15 @@ const FRAG_AURORA = `
     vec2 uv=gl_FragCoord.xy/u_resolution;
     float aspect=u_resolution.x/u_resolution.y;
     vec2 ua=vec2(uv.x*aspect,uv.y);
-    float t=u_time*.08;
+    float t=u_time*.05;
     vec2 focal=vec2(u_centerA.x*aspect,u_centerA.y);
     vec2 q=vec2(fbm(ua*1.8+t*.6),fbm(ua*1.8+vec2(5.2,1.3)+t*.5));
     vec2 r=vec2(fbm(ua*1.8+q*3.2+vec2(1.7,9.2)+t*.4),fbm(ua*1.8+q*2.8+vec2(8.3,2.8)+t*.35));
     float pattern=fbm(ua*1.5+r*1.8+t*.3);
     float fd=distance(ua,focal);
-    float fi=smoothstep(.7,0.,fd);
+    float fi=smoothstep(1.,0.,fd);
     vec2 focalB=vec2(u_centerB.x*aspect,u_centerB.y);
-    float fib=smoothstep(.6,0.,distance(ua,focalB));
+    float fib=smoothstep(.9,0.,distance(ua,focalB));
     float isStacked=smoothstep(960.,860.,u_resolution.x);
     float hGuard=smoothstep(.25,.55,uv.x);
     float vGuard=smoothstep(.55,.85,uv.y);
@@ -114,15 +128,16 @@ const FRAG_AURORA = `
     vec3 auroraColor=mix(deepBlue,brightBlue,n1);
     auroraColor=mix(auroraColor,teal,n2*.6);
     auroraColor=mix(auroraColor,cyan,n3*.3);
-    float intensity=(fi*.65+fib*.45)*(0.5+0.5*smoothstep(-.5,.5,pattern))*textGuard;
+    float intensity=(fi*.45+fib*.3)*(0.5+0.5*smoothstep(-.5,.5,pattern))*textGuard;
     intensity=clamp(intensity,0.,1.);
     float tendrils=smoothstep(-.2,.6,pattern)*.12*smoothstep(.9,.2,fd)*textGuard;
     float totalAlpha=clamp(intensity+tendrils,0.,1.);
     vec3 color;
-    if(lm>.5){color=mix(u_bgColor,auroraColor*1.4,totalAlpha*.5);}
-    else{color=u_bgColor+auroraColor*totalAlpha*.95;}
+    if(lm>.5){color=mix(u_bgColor,auroraColor*1.4,totalAlpha*.35);}
+    else{color=u_bgColor+auroraColor*totalAlpha*.65;}
     float vignette=1.-smoothstep(.5,1.,distance(uv,vec2(.5,.5))*1.2);
     color*=mix(.88,1.,vignette);
+    color+=(ditherHash(gl_FragCoord.xy)-.5)/255.;
     gl_FragColor=vec4(color,1.);
   }
 `;
@@ -134,7 +149,11 @@ const FRAG_AURORA = `
 // ─────────────────────────────────────────────
 
 const FRAG_VELODROME = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
   precision mediump float;
+#endif
   uniform vec2 u_resolution;
   uniform float u_time;
   uniform vec3 u_bgColor;
@@ -163,7 +182,7 @@ const FRAG_VELODROME = `
     float t=u_time*.35;
 
     // speed rings radiate outward from focal
-    float ring=fract(dist*4.5-t*1.4);
+    float ring=fract(dist*4.5-t*.8);
     float ringGlow=pow(smoothstep(1.,0.,ring)*.85+smoothstep(0.,.15,ring)*.15,2.2);
 
     // angular spokes – like a spinning wheel
@@ -188,7 +207,7 @@ const FRAG_VELODROME = `
     vec3 midColor   =mix(vec3(.0,.40,.70),vec3(.0,.35,.72),lm);
     vec3 coreColor  =mix(vec3(.0,.76,.66),vec3(.0,.58,.52),lm);
 
-    float focalFade=smoothstep(.75,.0,dist);
+    float focalFade=smoothstep(1.,.0,dist);
     float combined=(ringGlow*.6+spoke*.25+streak*.15)*focalFade*guard;
     combined=clamp(combined,0.,1.);
 
@@ -196,11 +215,12 @@ const FRAG_VELODROME = `
     c=mix(c,coreColor,pow(focalFade,3.)*.6);
 
     vec3 color;
-    if(lm>.5){color=mix(u_bgColor,c*1.3,combined*.55);}
-    else{color=u_bgColor+c*combined*.9;}
+    if(lm>.5){color=mix(u_bgColor,c*1.3,combined*.38);}
+    else{color=u_bgColor+c*combined*.62;}
 
     float vignette=1.-smoothstep(.4,.9,distance(uv,vec2(.5,.5))*1.3);
     color*=mix(.82,1.,vignette);
+    color+=(hash(gl_FragCoord.xy)-.5)/255.;
     gl_FragColor=vec4(color,1.);
   }
 `;
@@ -212,7 +232,13 @@ const FRAG_VELODROME = `
 // ─────────────────────────────────────────────
 
 const FRAG_KEYS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
   precision mediump float;
+#endif
+  float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+
   uniform vec2 u_resolution;
   uniform float u_time;
   uniform vec3 u_bgColor;
@@ -236,7 +262,7 @@ const FRAG_KEYS = `
     float wave=(w1+w2+w3+w4)*0.45+0.5;
 
     // envelope: tightest around focal, fading like sustain pedal
-    float env=smoothstep(.85,.0,dist)*smoothstep(.0,.1,dist);
+    float env=smoothstep(1.05,.0,dist)*smoothstep(.0,.1,dist);
 
     // text guard
     float isStacked=smoothstep(960.,860.,u_resolution.x);
@@ -263,11 +289,12 @@ const FRAG_KEYS = `
     intensity=clamp(intensity,0.,1.);
 
     vec3 color;
-    if(lm>.5){color=mix(u_bgColor,c*1.35,intensity*.5);}
-    else{color=u_bgColor+c*intensity*.9;}
+    if(lm>.5){color=mix(u_bgColor,c*1.35,intensity*.35);}
+    else{color=u_bgColor+c*intensity*.62;}
 
     float vignette=1.-smoothstep(.45,.95,distance(uv,vec2(.5,.5))*1.25);
     color*=mix(.84,1.,vignette);
+    color+=(ditherHash(gl_FragCoord.xy)-.5)/255.;
     gl_FragColor=vec4(color,1.);
   }
 `;
@@ -280,7 +307,13 @@ const FRAG_KEYS = `
 // ─────────────────────────────────────────────
 
 const FRAG_SIGNAL = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
   precision mediump float;
+#endif
+  float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+
   uniform vec2 u_resolution;
   uniform float u_time;
   uniform vec3 u_bgColor;
@@ -328,7 +361,7 @@ const FRAG_SIGNAL = `
     float signal=line*(.5+.5*pulse)+glow;
 
     // fade into focal point (data converges)
-    float env=smoothstep(.8,.05,dist);
+    float env=smoothstep(1.,.05,dist);
 
     // text guard
     float isStacked=smoothstep(960.,860.,u_resolution.x);
@@ -351,11 +384,12 @@ const FRAG_SIGNAL = `
     intensity=clamp(intensity,0.,1.);
 
     vec3 color;
-    if(lm>.5){color=mix(u_bgColor,c*1.5,intensity*.68);}
-    else{color=u_bgColor+c*intensity*.85;}
+    if(lm>.5){color=mix(u_bgColor,c*1.5,intensity*.45);}
+    else{color=u_bgColor+c*intensity*.6;}
 
     float vignette=1.-smoothstep(.4,.9,distance(uv,vec2(.5,.5))*1.3);
     color*=mix(.83,1.,vignette);
+    color+=(ditherHash(gl_FragCoord.xy)-.5)/255.;
     gl_FragColor=vec4(color,1.);
   }
 `;
@@ -367,7 +401,13 @@ const FRAG_SIGNAL = `
 // ─────────────────────────────────────────────
 
 const FRAG_TOPOLOGY = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
   precision mediump float;
+#endif
+  float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+
   uniform vec2 u_resolution;
   uniform float u_time;
   uniform vec3 u_bgColor;
@@ -430,7 +470,7 @@ const FRAG_TOPOLOGY = `
     float ey=snoise(ua*2.2+vec2(0.,.01)+t*.4);
     float shade=dot(normalize(vec3(ex-elevation,ey-elevation,.3)),normalize(vec3(1.,1.,2.)))*.5+.5;
 
-    float env=smoothstep(.85,.0,dist);
+    float env=smoothstep(1.05,.0,dist);
 
     float isStacked=smoothstep(960.,860.,u_resolution.x);
     float hGuard=smoothstep(.22,.52,uv.x);
@@ -457,11 +497,12 @@ const FRAG_TOPOLOGY = `
     intensity=clamp(intensity*.9,0.,1.);
 
     vec3 color;
-    if(lm>.5){color=mix(u_bgColor,c*1.5,intensity*.65);}
-    else{color=u_bgColor+c*intensity*.88;}
+    if(lm>.5){color=mix(u_bgColor,c*1.5,intensity*.45);}
+    else{color=u_bgColor+c*intensity*.62;}
 
     float vignette=1.-smoothstep(.45,.95,distance(uv,vec2(.5,.5))*1.25);
     color*=mix(.85,1.,vignette);
+    color+=(ditherHash(gl_FragCoord.xy)-.5)/255.;
     gl_FragColor=vec4(color,1.);
   }
 `;
@@ -480,7 +521,16 @@ const FRAG_MAP: Record<ShaderId, string> = {
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const isMounted = ref(false);
+// Set when WebGL context creation fails (some in-app WebViews): the canvas
+// stays hidden instead of painting an opaque blank rectangle over the hero.
+const webglUnavailable = ref(false);
+// Set by the runtime pixel probe below when Signal collapses to a
+// saturated blue fill on this GPU. The
+// canvas hides (CSS ambient background remains) and the picker stays
+// available so the visitor can switch to a shader that renders correctly.
+const shaderBroken = ref(false);
 const showPicker = ref(false);
+let probePending = false;
 
 // Pick a random shader once per hard page load, persist through SPA navigation.
 // sessionStorage survives Vue-router pushes but is cleared on a true reload —
@@ -590,6 +640,9 @@ function switchShader(id: ShaderId) {
 
   activeShader.value = id;
   showPicker.value = false;
+  // Every shader gets a fresh chance; Signal's first frame is probed.
+  shaderBroken.value = false;
+  probePending = id === "signal";
   sessionStorage.setItem("activeShader", id);
 }
 
@@ -650,7 +703,10 @@ onMounted(() => {
     if (!canvas) return;
 
     gl = canvas.getContext("webgl");
-    if (!gl) return;
+    if (!gl) {
+      webglUnavailable.value = true;
+      return;
+    }
 
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -676,6 +732,35 @@ onMounted(() => {
     const FRAME_INTERVAL = 1000 / 30; // 30fps is indistinguishable for a slow ambient shader
     let lastFrame = 0;
 
+    // Some WebView GPUs declare highp yet still collapse Signal's Voronoi
+    // edge distance, painting a saturated blue fill instead of sparse thin
+    // lines on the dark background. Sample the first Signal frame (same
+    // task as the draw, so the drawing buffer is still valid) and hide the
+    // canvas if most samples are saturated blue. Healthy Signal is mostly
+    // background, so this cannot false-positive on a correct render.
+    const probeSignalFrame = () => {
+      probePending = false;
+      if (!gl || canvas.width === 0 || canvas.height === 0) return;
+      const SAMPLES = 24;
+      const pixel = new Uint8Array(4);
+      let saturated = 0;
+      for (let y = 0; y < SAMPLES; y++) {
+        for (let x = 0; x < SAMPLES; x++) {
+          gl.readPixels(
+            Math.floor(((x + 0.5) / SAMPLES) * canvas.width),
+            Math.floor(((y + 0.5) / SAMPLES) * canvas.height),
+            1,
+            1,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            pixel,
+          );
+          if (pixel[2] > 90 && pixel[2] > pixel[0] + 60) saturated++;
+        }
+      }
+      if (saturated / (SAMPLES * SAMPLES) > 0.55) shaderBroken.value = true;
+    };
+
     const drawFrame = (now: number) => {
       if (!gl || !currentProgram) return;
       const t = (now - startTime) / 1000;
@@ -686,6 +771,7 @@ onMounted(() => {
       gl.uniform1f(uniformLocs.time, t);
       gl.uniform3f(uniformLocs.bg, ...bgColorUniform.value);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (probePending) probeSignalFrame();
     };
 
     const render = (now: number) => {
@@ -749,7 +835,12 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <canvas v-show="isMounted" ref="canvasRef" class="shader-bg" aria-hidden="true" />
+  <canvas
+    v-show="isMounted && !webglUnavailable && !shaderBroken"
+    ref="canvasRef"
+    class="shader-bg"
+    aria-hidden="true"
+  />
 
   <!-- Shader picker -->
   <Transition name="fade">
