@@ -157,7 +157,7 @@ describe("site references", () => {
       const ext = extname(path);
       if (IMAGE_EXTENSIONS.includes(ext)) return false; // covered above
       if (ext) return !existsUnder(publicDir, path); // e.g. .txt, .webmanifest
-      const page = path.replace(/\.html$/, "").replace(/^\//, "");
+      const page = path.replace(/\.html$/, "").replace(/^\/+|\/+$/g, "");
       return !(existsUnder(docsDir, `/${page}.md`) || existsUnder(docsDir, `/${page}/index.md`));
     });
     expect(broken, `Broken internal links:\n${format(broken)}`).toEqual([]);
