@@ -1,4 +1,7 @@
 export const CHAT_LIMIT = 20;
+// Tool-result continuations are part of the same visitor turn, so they get a
+// separate, higher cap instead of eating the visitor-turn budget.
+export const CONTINUATION_LIMIT = 80;
 export const CHAT_WINDOW_MS = 10 * 60 * 1000;
 export const EMAIL_LIMIT = 5;
 export const EMAIL_WINDOW_MS = 60 * 60 * 1000;
@@ -24,6 +27,14 @@ export function clientIpFromHeaders(headers: {
 }): string {
   const forwarded = headers.get("x-forwarded-for");
   return forwarded?.split(",")[0]?.trim() || "unknown";
+}
+
+export function isContinuationRequest(body: unknown): boolean {
+  return (
+    typeof body === "object" &&
+    body !== null &&
+    (body as { continuation?: unknown }).continuation === true
+  );
 }
 
 export function isValidMessages(messages: unknown): boolean {

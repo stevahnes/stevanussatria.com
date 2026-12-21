@@ -766,12 +766,29 @@ const slashVisible = computed(
 //  Lifecycle
 // ─────────────────────────────────────────────
 
+// Advocado can open the terminal through this event. Only safe starter
+// commands may ride along; anything else (including glitch) is ignored so a
+// chat tool call can never trigger disruptive effects without the visitor
+// typing it themselves.
+const ADVOCADO_TERMINAL_COMMANDS = ["help", "whoami", "skills", "contact"];
+const handleOpenTerminal = (event: Event) => {
+  const command = (event as CustomEvent<{ command?: string }>).detail?.command;
+  void open().then(() => {
+    if (command && ADVOCADO_TERMINAL_COMMANDS.includes(command)) {
+      // Let the boot sequence finish before running the starter command.
+      setTimeout(() => void execute(command), 900);
+    }
+  });
+};
+
 onMounted(() => {
   isClient.value = true;
   window.addEventListener("keydown", handleGlobalKey);
+  window.addEventListener("openTerminal", handleOpenTerminal);
 });
 onUnmounted(() => {
   window.removeEventListener("keydown", handleGlobalKey);
+  window.removeEventListener("openTerminal", handleOpenTerminal);
   if (slashTimeout) clearTimeout(slashTimeout);
   if (isGlitching.value) stopGlitch();
 });

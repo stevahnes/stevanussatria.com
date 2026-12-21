@@ -8,11 +8,14 @@ import { buildSystemPrompt } from "../../src/prompt";
 import {
   CHAT_LIMIT,
   CHAT_WINDOW_MS,
+  CONTINUATION_LIMIT,
   clientIpFromHeaders,
   createSendEmailExecutor,
+  isContinuationRequest,
   isRateLimited,
   isValidMessages,
 } from "../../src/chat";
+import { clientTools } from "../../src/tools";
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
 
@@ -21,6 +24,7 @@ const resend = new Resend(process.env.RESEND_API_KEY!);
 // abuse rather than a hard guarantee. For strict limits, back this with
 // Upstash Redis / Vercel KV.
 const chatHits = new Map<string, number[]>();
+const continuationHits = new Map<string, number[]>();
 const emailHits: number[] = [];
 
 const sendEmailTool = tool({
@@ -40,17 +44,23 @@ const sendEmailTool = tool({
 });
 
 export async function POST(req: NextRequest) {
+  const body: unknown = await req.json().catch(() => null);
+  const continuation = isContinuationRequest(body);
   const ip = clientIpFromHeaders(req.headers);
-  const hits = chatHits.get(ip) ?? [];
-  chatHits.set(ip, hits);
-  if (isRateLimited(hits, CHAT_LIMIT, CHAT_WINDOW_MS, Date.now())) {
+  // Count visitor-initiated turns against CHAT_LIMIT; tool-result
+  // continuations of the same turn get their own higher cap.
+  const hitsMap = continuation ? continuationHits : chatHits;
+  const hits = hitsMap.get(ip) ?? [];
+  hitsMap.set(ip, hits);
+  const limit = continuation ? CONTINUATION_LIMIT : CHAT_LIMIT;
+  if (isRateLimited(hits, limit, CHAT_WINDOW_MS, Date.now())) {
     return new Response("Too many requests. Please try again later.", {
       status: 429,
       headers: { "Retry-After": "600" },
     });
   }
 
-  const { messages } = await req.json();
+  const messages = (body as { messages?: unknown } | null)?.messages;
   if (!isValidMessages(messages)) {
     return new Response("Invalid request.", { status: 400 });
   }
@@ -59,7 +69,7 @@ export async function POST(req: NextRequest) {
     model: openai(process.env.OPENAI_MODEL || "gpt-5.4-mini"),
     system: buildSystemPrompt(SITE_CONTEXT),
     messages,
-    tools: { send_email: sendEmailTool },
+    tools: { send_email: sendEmailTool, ...clientTools },
     maxSteps: 5,
     maxTokens: 500,
     onError: (err) => {

@@ -845,7 +845,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="isClient" class="flight-map-container" :style="{ height: props.height }">
+  <div v-if="isClient" class="flight-map-container" data-advocado="flight-map" :style="{ height: props.height }">
     <!-- Map -->
     <LMap
       ref="mapRef"

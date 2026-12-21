@@ -34,6 +34,15 @@ test("contact rule outranks tone and precedes site content", () => {
   );
 });
 
+test("agentic tools section is present with guardrails", () => {
+  assert.match(prompt, /You can act on the site/);
+  assert.match(prompt, /Prefer acting over describing where to click/);
+  assert.match(prompt, /at most one suggest_discovery card/);
+  assert.match(prompt, /always suggest it, never trigger it/);
+  assert.match(prompt, /Never claim an action succeeded until its tool result returns/);
+  assert.match(prompt, /Tools do not widen your scope/);
+});
+
 test("send_email guardrails are preserved", () => {
   assert.match(prompt, /Only call send_email once you have all three/);
   assert.match(prompt, /Confirm to the visitor that their message has been sent/);

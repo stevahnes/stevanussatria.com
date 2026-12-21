@@ -1,13 +1,34 @@
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from "vue";
 import { marked } from "marked";
-import { useData } from "vitepress";
+import { useData, useRouter } from "vitepress";
+import {
+  ADVOCADO_HIGHLIGHTS,
+  ADVOCADO_PAGES,
+  DISCOVERY_COPY,
+  escapeRawHtml,
+  parseStreamLine,
+  type AdvocadoFeature,
+  type AdvocadoToolCall,
+} from "./advocado-actions";
+
+// Model output is untrusted: escape any raw HTML it emits so v-html only
+// ever renders markup generated from Markdown itself.
+marked.use({
+  renderer: {
+    html: ({ text }: { text: string }) => escapeRawHtml(text),
+  },
+});
 
 // --- Types ---
 interface ChatMessage {
   role: "user" | "assistant" | "system";
   content: string;
   timestamp?: number;
+  /** Action chip rendered instead of a bubble when set. */
+  action?: { label: string; undoPath?: string };
+  /** Discovery card rendered instead of a bubble when set. */
+  discovery?: AdvocadoFeature;
 }
 
 interface ChatActivationEvent extends CustomEvent {
@@ -29,11 +50,15 @@ const INITIAL_GREETING = "Hi! What would you like to learn about Steve today?";
 
 const PROMPT_SUGGESTIONS = [
   "Tell me about Steve's background",
-  "What are Steve's top skills?",
-  "Summarize Steve's work experience",
+  "Take me to Steve's projects",
+  "Show me something hidden",
   "Show me Steve's recent projects",
   "How can I contact Steve?",
 ] as const;
+
+const MAX_ACTIONS_PER_TURN = 3;
+const MAX_SUGGESTIONS_PER_SESSION = 3;
+const router = useRouter();
 
 // --- State ---
 const messages = ref<ChatMessage[]>([]);
@@ -45,6 +70,9 @@ const isCompactMode = ref(true);
 const isFullHeight = ref(false);
 const copiedIndex = ref<number | null>(null);
 const lastFailedMessage = ref<string | null>(null);
+const suggestionsThisSession = ref(0);
+const suggestedFeatures = ref<Set<AdvocadoFeature>>(new Set());
+const nudgeFeature = ref<AdvocadoFeature | null>(null);
 
 // --- DOM Refs ---
 const inputRef = ref<HTMLTextAreaElement | null>(null);
@@ -184,6 +212,111 @@ const retryLastMessage = (): void => {
   void sendMessage();
 };
 
+// --- Agentic actions (allowlisted client tools) ---
+const prefersReducedMotion = (): boolean =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const pushActionChip = (label: string, undoPath?: string): void => {
+  messages.value.push({
+    role: "assistant",
+    content: label,
+    timestamp: Date.now(),
+    action: { label, undoPath },
+  });
+};
+
+const undoAction = (undoPath: string): void => {
+  void router.go(undoPath);
+};
+
+const openTerminal = (command?: string): void => {
+  window.dispatchEvent(new CustomEvent("openTerminal", { detail: { command } }));
+};
+
+const runDiscovery = (feature: AdvocadoFeature): void => {
+  suggestedFeatures.value.add(feature);
+  if (feature === "terminal" || feature === "glitch") {
+    openTerminal(feature === "glitch" ? "help" : undefined);
+    pushActionChip("> _ Terminal opened");
+  } else if (feature === "flight-map") {
+    void executeToolCall({
+      toolCallId: "discovery",
+      toolName: "highlight",
+      args: { target: "flight-map" },
+    });
+  } else {
+    void executeToolCall({
+      toolCallId: "discovery",
+      toolName: "highlight",
+      args: { target: "bookshelf" },
+    });
+  }
+};
+
+const dismissDiscovery = (feature: AdvocadoFeature): void => {
+  suggestedFeatures.value.add(feature);
+  messages.value = messages.value.filter(m => m.discovery !== feature);
+};
+
+/**
+ * Execute one validated tool call in the browser and return the result the
+ * model continues from. Only registry actions exist here; anything else was
+ * already rejected by parseStreamLine.
+ */
+const executeToolCall = async (
+  call: AdvocadoToolCall,
+): Promise<{ ok: boolean; detail: string }> => {
+  switch (call.toolName) {
+    case "navigate": {
+      const path = ADVOCADO_PAGES[call.args.page];
+      const previous = window.location.pathname;
+      await router.go(path);
+      pushActionChip(`→ ${call.args.page}`, previous !== path ? previous : undefined);
+      return { ok: true, detail: `Navigated to ${path}` };
+    }
+    case "highlight": {
+      const target = ADVOCADO_HIGHLIGHTS[call.args.target];
+      const path = ADVOCADO_PAGES[target.page];
+      if (window.location.pathname !== path) await router.go(path);
+      await nextTick();
+      // Give the target page a beat to mount its components.
+      await new Promise(r => setTimeout(r, 350));
+      const el = document.querySelector(`[data-advocado="${call.args.target}"]`);
+      if (!el) return { ok: false, detail: `Could not find ${target.label} on the page` };
+      el.scrollIntoView({
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+        block: "center",
+      });
+      el.classList.add("advocado-highlight");
+      setTimeout(() => el.classList.remove("advocado-highlight"), 2600);
+      pushActionChip(`◎ Highlighted ${target.label.toLowerCase()}`);
+      return { ok: true, detail: `Highlighted ${target.label}` };
+    }
+    case "open_terminal": {
+      openTerminal(call.args.command);
+      pushActionChip("> _ Terminal opened");
+      return { ok: true, detail: "Terminal opened" };
+    }
+    case "suggest_discovery": {
+      const { feature } = call.args;
+      if (
+        suggestionsThisSession.value >= MAX_SUGGESTIONS_PER_SESSION ||
+        suggestedFeatures.value.has(feature)
+      ) {
+        return { ok: false, detail: "Suggestion suppressed for this session" };
+      }
+      suggestionsThisSession.value += 1;
+      messages.value.push({
+        role: "assistant",
+        content: DISCOVERY_COPY[feature].title,
+        timestamp: Date.now(),
+        discovery: feature,
+      });
+      return { ok: true, detail: `Discovery card shown for ${feature}` };
+    }
+  }
+};
+
 // --- Message Handling ---
 const sendMessage = async (): Promise<void> => {
   if (!userInput.value.trim()) return;
@@ -217,49 +350,103 @@ const sendMessage = async (): Promise<void> => {
   }
 
   try {
-    const requestBody = {
-      messages: messages.value
-        .filter(m => m.role !== "system")
-        .map(m => ({ role: m.role, content: m.content })),
-    };
+    // Core-message history sent to the API. Tool calls/results are appended
+    // here (not shown as bubbles) so the model can continue after acting.
+    type ApiMessage = Record<string, unknown>;
+    const apiMessages: ApiMessage[] = messages.value
+      .filter(m => m.role !== "system" && !m.action && !m.discovery)
+      .map(m => ({ role: m.role, content: m.content }));
 
-    const response = await fetch(`${API_BASE}/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(requestBody),
-    });
+    let actionsThisTurn = 0;
+    let suggestionsThisTurn = 0;
 
-    if (!response.ok) throw new Error(`Server responded with status: ${response.status}`);
-    if (!response.body) throw new Error("No response body");
+    // One visitor turn may span several POSTs: text, tool call, execute in
+    // the browser, send the result back, model continues. Continuations are
+    // flagged so the API rate-limits visitor turns, not round trips.
+    for (let round = 0; round <= MAX_ACTIONS_PER_TURN; round++) {
+      const response = await fetch(`${API_BASE}/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: apiMessages, continuation: round > 0 }),
+      });
+      if (!response.ok) throw new Error(`Server responded with status: ${response.status}`);
+      if (!response.body) throw new Error("No response body");
 
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder("utf-8");
-    let buffer = "";
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buffer = "";
+      const toolCalls: AdvocadoToolCall[] = [];
+      let roundText = "";
 
-    // eslint-disable-next-line no-constant-condition
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || "";
-
-      for (const line of lines) {
-        if (!line.startsWith("0:")) continue;
-        try {
-          const text = JSON.parse(line.slice(2)) as string;
-          if (!assistantMessageAdded) {
-            messages.value.push({ role: "assistant", content: "", timestamp: Date.now() });
-            assistantMessageAdded = true;
-          }
-          currentAssistantContent += text;
-          messages.value[messages.value.length - 1].content = currentAssistantContent;
-          messages.value = [...messages.value];
-          await scrollToBottom();
-        } catch {
-          /* parse error, skip line */
+      const handleLine = async (line: string): Promise<void> => {
+        const parsed = parseStreamLine(line);
+        if (!parsed) return;
+        if (parsed.type === "tool") {
+          toolCalls.push(parsed.call);
+          return;
         }
+        if (!assistantMessageAdded) {
+          messages.value.push({ role: "assistant", content: "", timestamp: Date.now() });
+          assistantMessageAdded = true;
+        }
+        currentAssistantContent += parsed.text;
+        roundText += parsed.text;
+        messages.value[messages.value.length - 1].content = currentAssistantContent;
+        messages.value = [...messages.value];
+        await scrollToBottom();
+      };
+
+      // eslint-disable-next-line no-constant-condition
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+        for (const line of lines) await handleLine(line);
+      }
+      if (buffer) await handleLine(buffer);
+
+      if (toolCalls.length === 0) break;
+
+      for (const call of toolCalls) {
+        let result: { ok: boolean; detail: string };
+        if (actionsThisTurn >= MAX_ACTIONS_PER_TURN) {
+          result = { ok: false, detail: "Action limit for this turn reached" };
+        } else if (call.toolName === "suggest_discovery" && suggestionsThisTurn >= 1) {
+          result = { ok: false, detail: "Only one suggestion per turn" };
+        } else {
+          actionsThisTurn += 1;
+          if (call.toolName === "suggest_discovery") suggestionsThisTurn += 1;
+          result = await executeToolCall(call);
+        }
+        apiMessages.push({
+          role: "assistant",
+          content: [
+            ...(roundText ? [{ type: "text", text: roundText }] : []),
+            {
+              type: "tool-call",
+              toolCallId: call.toolCallId,
+              toolName: call.toolName,
+              args: call.args,
+            },
+          ],
+        });
+        apiMessages.push({
+          role: "tool",
+          content: [
+            {
+              type: "tool-result",
+              toolCallId: call.toolCallId,
+              toolName: call.toolName,
+              result,
+            },
+          ],
+        });
+        roundText = "";
+        // Next round's text starts a fresh bubble below any action chips.
+        assistantMessageAdded = false;
+        currentAssistantContent = "";
       }
     }
   } catch (error) {
@@ -322,6 +509,44 @@ const setSuggestion = (suggestion: string, event?: MouseEvent | PointerEvent): v
   });
 };
 
+// --- Proactive discovery nudge (unengaged browsing) ---
+let nudgeTimer: ReturnType<typeof setTimeout> | null = null;
+
+const nudgeFeatureForPath = (path: string): AdvocadoFeature => {
+  if (path.startsWith("/projects")) return "terminal";
+  if (path.startsWith("/bookshelf")) return "bookshelf";
+  if (path.startsWith("/adventures")) return "flight-map";
+  return "terminal";
+};
+
+const maybeShowNudge = (): void => {
+  if (isMiniChat.value || nudgeFeature.value) return;
+  if (sessionStorage.getItem("advocadoNudgeDone")) return;
+  if (sessionStorage.getItem("chatMessages")) return; // already engaged
+  nudgeFeature.value = nudgeFeatureForPath(window.location.pathname);
+};
+
+const finishNudge = (): void => {
+  sessionStorage.setItem("advocadoNudgeDone", "true");
+  nudgeFeature.value = null;
+};
+
+const dismissNudge = (): void => finishNudge();
+
+const acceptNudge = (): void => {
+  const feature = nudgeFeature.value;
+  finishNudge();
+  if (!feature) return;
+  if (!isMiniChat.value) toggleMiniChat();
+  runDiscovery(feature);
+};
+
+const handleNudgeScroll = (): void => {
+  const doc = document.documentElement;
+  const depth = (window.scrollY + window.innerHeight) / Math.max(doc.scrollHeight, 1);
+  if (depth > 0.6) maybeShowNudge();
+};
+
 // --- Lifecycle ---
 onMounted(async () => {
   isClient.value = true;
@@ -354,6 +579,13 @@ onMounted(async () => {
   window.addEventListener("activateChat", handleChatActivation);
   window.addEventListener("keydown", handleGlobalKeydown);
 
+  // Browsing signals for the discovery nudge: time on page, deep scroll, or
+  // a second page this session. Never on load, never after engagement.
+  const pageViews = Number(sessionStorage.getItem("advocadoPageViews") || "0") + 1;
+  sessionStorage.setItem("advocadoPageViews", String(pageViews));
+  nudgeTimer = setTimeout(maybeShowNudge, pageViews >= 2 ? 15000 : 50000);
+  window.addEventListener("scroll", handleNudgeScroll, { passive: true });
+
   await nextTick();
   void scrollToBottom();
   if (inputRef.value) {
@@ -380,6 +612,8 @@ onMounted(async () => {
 onUnmounted(() => {
   window.removeEventListener("activateChat", handleChatActivation);
   window.removeEventListener("keydown", handleGlobalKeydown);
+  window.removeEventListener("scroll", handleNudgeScroll);
+  if (nudgeTimer) clearTimeout(nudgeTimer);
 });
 
 // --- Watchers ---
@@ -399,6 +633,19 @@ watch(
 
 <template>
   <div v-if="isClient" class="chat-position !fixed !bottom-4 !z-50">
+    <!-- Proactive discovery nudge for browsing visitors who have not
+         engaged yet: non-modal, once per session, dismissible. -->
+    <div v-if="!isMiniChat && nudgeFeature" class="advocado-nudge" role="status">
+      <p class="discovery-title">{{ DISCOVERY_COPY[nudgeFeature].title }}</p>
+      <p class="discovery-body">{{ DISCOVERY_COPY[nudgeFeature].body }}</p>
+      <div class="discovery-actions">
+        <button type="button" class="discovery-do" @click="acceptNudge">
+          {{ DISCOVERY_COPY[nudgeFeature].actionLabel }}
+        </button>
+        <button type="button" class="discovery-dismiss" @click="dismissNudge">Not now</button>
+      </div>
+    </div>
+
     <!-- Chat Toggle Button — glass FAB matching shader picker -->
     <button
       v-if="!isMiniChat"
@@ -650,8 +897,41 @@ watch(
               class="!flex !w-full"
               :class="[msg.role === 'user' ? '!justify-end' : '!justify-start']"
             >
+              <!-- Action chip: audit trail of what Advocado did -->
+              <div v-if="msg.action" class="action-chip">
+                <span>{{ msg.action.label }}</span>
+                <button
+                  v-if="msg.action.undoPath"
+                  type="button"
+                  class="action-chip-undo"
+                  @click="undoAction(msg.action.undoPath)"
+                >
+                  Undo
+                </button>
+              </div>
+              <!-- Discovery card: tapping is the consent -->
+              <div v-else-if="msg.discovery" class="discovery-card">
+                <p class="discovery-title">{{ DISCOVERY_COPY[msg.discovery].title }}</p>
+                <p class="discovery-body">{{ DISCOVERY_COPY[msg.discovery].body }}</p>
+                <div class="discovery-actions">
+                  <button
+                    type="button"
+                    class="discovery-do"
+                    @click="runDiscovery(msg.discovery)"
+                  >
+                    {{ DISCOVERY_COPY[msg.discovery].actionLabel }}
+                  </button>
+                  <button
+                    type="button"
+                    class="discovery-dismiss"
+                    @click="dismissDiscovery(msg.discovery)"
+                  >
+                    Not now
+                  </button>
+                </div>
+              </div>
               <div
-                v-if="msg.content.trim()"
+                v-else-if="msg.content.trim()"
                 class="group"
                 :class="[
                   '!rounded-lg !px-3 !py-2 !max-w-[85%] !text-base !shadow-md',
@@ -980,6 +1260,95 @@ watch(
   background: rgba(0, 102, 178, 0.82);
   border-color: rgba(0, 102, 178, 0.25);
   box-shadow: 0 2px 12px rgba(0, 102, 178, 0.2);
+}
+
+/* ── Action chips & discovery cards ── */
+.action-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  border: 1px solid rgba(0, 102, 178, 0.45);
+  background: rgba(0, 102, 178, 0.14);
+  color: inherit;
+}
+
+.action-chip-undo {
+  font: inherit;
+  font-weight: 600;
+  color: #3182ce;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.discovery-card,
+.advocado-nudge {
+  border: 1px solid rgba(0, 102, 178, 0.4);
+  background: rgba(0, 102, 178, 0.1);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 14px;
+  padding: 0.8rem 1rem;
+  max-width: 85%;
+}
+
+.advocado-nudge {
+  max-width: min(320px, calc(100vw - 2rem));
+  margin-bottom: 0.75rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+}
+
+.discovery-title {
+  font-weight: 700;
+  margin: 0 0 0.25rem;
+}
+
+.discovery-body {
+  margin: 0 0 0.6rem;
+  opacity: 0.85;
+}
+
+.discovery-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.discovery-do {
+  font: inherit;
+  font-weight: 600;
+  color: white;
+  background: rgba(0, 102, 178, 0.85);
+  border: none;
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  cursor: pointer;
+}
+
+.discovery-dismiss {
+  font: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+  opacity: 0.7;
+  padding: 0.35rem 0.4rem;
+}
+
+/* Highlight pulse applied to page sections Advocado points at. */
+:global(.advocado-highlight) {
+  outline: 3px solid rgba(0, 194, 168, 0.9);
+  outline-offset: 6px;
+  border-radius: 12px;
+  transition: outline-color 0.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(.advocado-highlight) {
+    transition: none;
+  }
 }
 
 /* ── Retry button ── */
