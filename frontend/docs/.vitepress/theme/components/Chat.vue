@@ -524,7 +524,14 @@ const nudgeFeatureForPath = (path: string): AdvocadoFeature => {
 const maybeShowNudge = (): void => {
   if (isMiniChat.value || nudgeFeature.value) return;
   if (sessionStorage.getItem("advocadoNudgeDone")) return;
-  if (sessionStorage.getItem("chatMessages")) return; // already engaged
+  // Already engaged if the visitor has sent a message this session. The
+  // greeting alone is persisted too, so check for a user role specifically.
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("chatMessages") || "[]") as ChatMessage[];
+    if (saved.some(m => m.role === "user")) return;
+  } catch {
+    /* ignore malformed saved history */
+  }
   nudgeFeature.value = nudgeFeatureForPath(window.location.pathname);
 };
 
