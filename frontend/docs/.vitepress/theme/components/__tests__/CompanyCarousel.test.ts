@@ -135,13 +135,21 @@ describe("CompanyCarousel", () => {
     expect(custom.find(".marquee-track").attributes("style")).toContain("--marquee-duration: 12s");
   });
 
-  it("lazy-loads logos and leaves sizing to CSS", () => {
+  it("eager-loads primary logos, lazy-loads the clone, and leaves sizing to CSS", () => {
     const wrapper = mount(CompanyCarousel, { props: { companies: sampleCompanies } });
+    const [primary, clone] = wrapper.findAll(".marquee-group");
     const logos = wrapper.findAll("img.company-logo");
 
     expect(logos.length).toBeGreaterThan(0);
-    logos.forEach(image => {
+    // Eager primary: lazy images inside a transformed, masked marquee can
+    // defer indefinitely in some in-app WebViews, leaving a blank strip.
+    primary.findAll("img.company-logo").forEach(image => {
+      expect(image.attributes("loading")).toBe("eager");
+    });
+    clone.findAll("img.company-logo").forEach(image => {
       expect(image.attributes("loading")).toBe("lazy");
+    });
+    logos.forEach(image => {
       expect(image.attributes("decoding")).toBe("async");
       // No width/height attributes: they would force one aspect ratio onto
       // every logo. The fixed row height prevents vertical layout shift.

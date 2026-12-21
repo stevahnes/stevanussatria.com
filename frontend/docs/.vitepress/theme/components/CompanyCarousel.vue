@@ -100,6 +100,9 @@ const trackStyle = computed(() => ({
   <section v-if="hasCompanies" class="company-carousel" :aria-labelledby="titleId">
     <h2 :id="titleId" class="carousel-title">{{ title }}</h2>
 
+    <!-- Primary logos load eagerly: lazy loading inside a transformed,
+         masked marquee can defer indefinitely in some in-app WebViews,
+         leaving a blank strip. The clone stays lazy. -->
     <div class="marquee">
       <div class="marquee-track" :style="trackStyle">
         <ul
@@ -146,7 +149,7 @@ const trackStyle = computed(() => ({
                 :src="item.logo.src"
                 :alt="item.company.name"
                 :style="item.logoStyle"
-                loading="lazy"
+                :loading="group.isClone ? 'lazy' : 'eager'"
                 decoding="async"
               />
 
@@ -156,7 +159,7 @@ const trackStyle = computed(() => ({
                   :src="item.logo.dark"
                   :alt="item.company.name"
                   :style="item.logoStyle"
-                  loading="lazy"
+                  :loading="group.isClone ? 'lazy' : 'eager'"
                   decoding="async"
                 />
                 <img
@@ -164,7 +167,7 @@ const trackStyle = computed(() => ({
                   :src="item.logo.light"
                   :alt="item.company.name"
                   :style="item.logoStyle"
-                  loading="lazy"
+                  :loading="group.isClone ? 'lazy' : 'eager'"
                   decoding="async"
                 />
               </template>
