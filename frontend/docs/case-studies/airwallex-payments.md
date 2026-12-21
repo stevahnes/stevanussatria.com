@@ -11,7 +11,7 @@ head:
       content: article
   - - meta
     - property: og:image
-      content: https://www.stevanussatria.com/airwallex.webp
+      content: https://www.stevanussatria.com/companies/airwallex.webp
   - - meta
     - property: og:image:alt
       content: "Coverage means little if checkout sends shoppers elsewhere"
@@ -20,7 +20,7 @@ head:
       content: summary_large_image
   - - meta
     - name: twitter:image
-      content: https://www.stevanussatria.com/airwallex.webp
+      content: https://www.stevanussatria.com/companies/airwallex.webp
 ---
 
 <script setup lang="ts">
