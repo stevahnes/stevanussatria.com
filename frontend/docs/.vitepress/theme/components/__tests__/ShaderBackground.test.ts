@@ -387,7 +387,7 @@ describe("ShaderBackground (WebGL lifecycle)", () => {
     await flushPromises();
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.find("canvas").isVisible()).toBe(false);
+    expect(wrapper.find("canvas").attributes("style")).toContain("display: none");
   });
 
   it("pre-compiles remaining shaders during idle time", async () => {
