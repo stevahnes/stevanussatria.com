@@ -275,6 +275,22 @@ function createMockGLContext() {
     STATIC_DRAW: 35044,
     FLOAT: 5126,
     TRIANGLE_STRIP: 5,
+    RGBA: 6408,
+    UNSIGNED_BYTE: 5121,
+    readPixels: vi.fn(
+      (
+        _x: number,
+        _y: number,
+        _w: number,
+        _h: number,
+        _format: number,
+        _type: number,
+        pixels: Uint8Array,
+      ) => {
+        // Healthy Signal: mostly dark background.
+        pixels.set([24, 24, 26, 255]);
+      },
+    ),
     createShader: vi.fn(() => ({})),
     shaderSource: vi.fn(),
     compileShader: vi.fn(),
@@ -373,6 +389,23 @@ describe("ShaderBackground (WebGL lifecycle)", () => {
     expect(mockGL.linkProgram).toHaveBeenCalled();
   });
 
+  it("hides the canvas when WebGL context creation fails", async () => {
+    // Some in-app WebViews return null here; a visible canvas would paint
+    // an opaque blank rectangle over the hero.
+    HTMLCanvasElement.prototype.getContext = vi.fn(
+      () => null,
+    ) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    fireIdleCallbacks();
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find("canvas").attributes("style")).toContain("display: none");
+  });
+
   it("pre-compiles remaining shaders during idle time", async () => {
     wrapper = mount(ShaderBackground);
     await flushPromises();
@@ -388,6 +421,137 @@ describe("ShaderBackground (WebGL lifecycle)", () => {
 
     // 1 initial + 4 other shaders = at least 5 programs created
     expect(mockGL.createProgram.mock.calls.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("compiles every fragment shader with highp precision where available", async () => {
+    // Regression: at mediump precision the sin-based hashes and Signal's
+    // Voronoi edge distance can collapse (edge ~= 0 everywhere), so Signal
+    // painted as a solid blue fill in some in-app WebViews. Every fragment
+    // shader must request highp when the GPU supports it and only fall back
+    // to mediump otherwise.
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    // initGL compiles the active shader; precompileOthers compiles the rest.
+    fireIdleCallbacks();
+    await flushPromises();
+    fireIdleCallbacks();
+    await flushPromises();
+
+    const fragmentSources = mockGL.shaderSource.mock.calls
+      .map(([, src]) => src as string)
+      .filter(src => src.includes("gl_FragColor"));
+
+    expect(new Set(fragmentSources).size).toBe(5);
+    for (const src of fragmentSources) {
+      expect(src).toContain(
+        "#ifdef GL_FRAGMENT_PRECISION_HIGH\n  precision highp float;\n#else\n  precision mediump float;\n#endif",
+      );
+    }
+  });
+
+  it("hides the canvas when the Signal pixel probe sees a saturated blue fill", async () => {
+    // Some WebView GPUs declare highp yet still collapse Signal to solid
+    // blue. The first-frame probe samples pixels and hides the canvas.
+    sessionStorage.setItem("activeShader", "signal");
+    mockGL.readPixels.mockImplementation(
+      (
+        _x: number,
+        _y: number,
+        _w: number,
+        _h: number,
+        _format: number,
+        _type: number,
+        pixels: Uint8Array,
+      ) => {
+        pixels.set([24, 100, 160, 255]);
+      },
+    );
+
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    const canvas = wrapper.find("canvas").element as HTMLCanvasElement;
+    Object.defineProperty(canvas, "offsetWidth", { value: 540, configurable: true });
+    Object.defineProperty(canvas, "offsetHeight", { value: 900, configurable: true });
+    fireIdleCallbacks();
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    expect(mockGL.readPixels).toHaveBeenCalled();
+    expect(wrapper.find("canvas").attributes("style")).toContain("display: none");
+    // Picker remains so the visitor can switch to a working shader.
+    expect(wrapper.find(".picker-toggle").exists()).toBe(true);
+  });
+
+  it("keeps the canvas visible when Signal renders mostly background", async () => {
+    sessionStorage.setItem("activeShader", "signal");
+
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    const canvas = wrapper.find("canvas").element as HTMLCanvasElement;
+    Object.defineProperty(canvas, "offsetWidth", { value: 540, configurable: true });
+    Object.defineProperty(canvas, "offsetHeight", { value: 900, configurable: true });
+    fireIdleCallbacks();
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    expect(mockGL.readPixels).toHaveBeenCalled();
+    expect(wrapper.find("canvas").attributes("style") ?? "").not.toContain("display: none");
+  });
+
+  it("does not probe non-Signal shaders", async () => {
+    sessionStorage.setItem("activeShader", "aurora");
+
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    const canvas = wrapper.find("canvas").element as HTMLCanvasElement;
+    Object.defineProperty(canvas, "offsetWidth", { value: 540, configurable: true });
+    Object.defineProperty(canvas, "offsetHeight", { value: 900, configurable: true });
+    fireIdleCallbacks();
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    expect(mockGL.drawArrays).toHaveBeenCalled();
+    expect(mockGL.readPixels).not.toHaveBeenCalled();
+    expect(wrapper.find("canvas").attributes("style") ?? "").not.toContain("display: none");
+  });
+
+  it("restores the canvas when switching away from a broken Signal", async () => {
+    sessionStorage.setItem("activeShader", "signal");
+    mockGL.readPixels.mockImplementation(
+      (
+        _x: number,
+        _y: number,
+        _w: number,
+        _h: number,
+        _format: number,
+        _type: number,
+        pixels: Uint8Array,
+      ) => {
+        pixels.set([24, 100, 160, 255]);
+      },
+    );
+
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    const canvas = wrapper.find("canvas").element as HTMLCanvasElement;
+    Object.defineProperty(canvas, "offsetWidth", { value: 540, configurable: true });
+    Object.defineProperty(canvas, "offsetHeight", { value: 900, configurable: true });
+    fireIdleCallbacks();
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find("canvas").attributes("style")).toContain("display: none");
+
+    window.dispatchEvent(new CustomEvent("switchShader", { detail: { id: "aurora" } }));
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find("canvas").attributes("style") ?? "").not.toContain("display: none");
   });
 
   it("sets up ResizeObserver on the canvas", async () => {
