@@ -407,7 +407,7 @@ watch(
       @click="toggleMiniChat"
     >
       <img
-        src="/advocado.webp"
+        src="/brand/advocado.webp"
         alt="Advocado"
         width="32"
         height="32"

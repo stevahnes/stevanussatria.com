@@ -50,6 +50,8 @@ const VERT = `
 
 const FRAG_AURORA = `
   precision mediump float;
+  float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+
   uniform vec2 u_resolution;
   uniform float u_time;
   uniform vec3 u_bgColor;
@@ -89,15 +91,15 @@ const FRAG_AURORA = `
     vec2 uv=gl_FragCoord.xy/u_resolution;
     float aspect=u_resolution.x/u_resolution.y;
     vec2 ua=vec2(uv.x*aspect,uv.y);
-    float t=u_time*.08;
+    float t=u_time*.05;
     vec2 focal=vec2(u_centerA.x*aspect,u_centerA.y);
     vec2 q=vec2(fbm(ua*1.8+t*.6),fbm(ua*1.8+vec2(5.2,1.3)+t*.5));
     vec2 r=vec2(fbm(ua*1.8+q*3.2+vec2(1.7,9.2)+t*.4),fbm(ua*1.8+q*2.8+vec2(8.3,2.8)+t*.35));
     float pattern=fbm(ua*1.5+r*1.8+t*.3);
     float fd=distance(ua,focal);
-    float fi=smoothstep(.7,0.,fd);
+    float fi=smoothstep(1.,0.,fd);
     vec2 focalB=vec2(u_centerB.x*aspect,u_centerB.y);
-    float fib=smoothstep(.6,0.,distance(ua,focalB));
+    float fib=smoothstep(.9,0.,distance(ua,focalB));
     float isStacked=smoothstep(960.,860.,u_resolution.x);
     float hGuard=smoothstep(.25,.55,uv.x);
     float vGuard=smoothstep(.55,.85,uv.y);
@@ -114,15 +116,16 @@ const FRAG_AURORA = `
     vec3 auroraColor=mix(deepBlue,brightBlue,n1);
     auroraColor=mix(auroraColor,teal,n2*.6);
     auroraColor=mix(auroraColor,cyan,n3*.3);
-    float intensity=(fi*.65+fib*.45)*(0.5+0.5*smoothstep(-.5,.5,pattern))*textGuard;
+    float intensity=(fi*.45+fib*.3)*(0.5+0.5*smoothstep(-.5,.5,pattern))*textGuard;
     intensity=clamp(intensity,0.,1.);
     float tendrils=smoothstep(-.2,.6,pattern)*.12*smoothstep(.9,.2,fd)*textGuard;
     float totalAlpha=clamp(intensity+tendrils,0.,1.);
     vec3 color;
-    if(lm>.5){color=mix(u_bgColor,auroraColor*1.4,totalAlpha*.5);}
-    else{color=u_bgColor+auroraColor*totalAlpha*.95;}
+    if(lm>.5){color=mix(u_bgColor,auroraColor*1.4,totalAlpha*.35);}
+    else{color=u_bgColor+auroraColor*totalAlpha*.65;}
     float vignette=1.-smoothstep(.5,1.,distance(uv,vec2(.5,.5))*1.2);
     color*=mix(.88,1.,vignette);
+    color+=(ditherHash(gl_FragCoord.xy)-.5)/255.;
     gl_FragColor=vec4(color,1.);
   }
 `;
@@ -163,7 +166,7 @@ const FRAG_VELODROME = `
     float t=u_time*.35;
 
     // speed rings radiate outward from focal
-    float ring=fract(dist*4.5-t*1.4);
+    float ring=fract(dist*4.5-t*.8);
     float ringGlow=pow(smoothstep(1.,0.,ring)*.85+smoothstep(0.,.15,ring)*.15,2.2);
 
     // angular spokes – like a spinning wheel
@@ -188,7 +191,7 @@ const FRAG_VELODROME = `
     vec3 midColor   =mix(vec3(.0,.40,.70),vec3(.0,.35,.72),lm);
     vec3 coreColor  =mix(vec3(.0,.76,.66),vec3(.0,.58,.52),lm);
 
-    float focalFade=smoothstep(.75,.0,dist);
+    float focalFade=smoothstep(1.,.0,dist);
     float combined=(ringGlow*.6+spoke*.25+streak*.15)*focalFade*guard;
     combined=clamp(combined,0.,1.);
 
@@ -196,11 +199,12 @@ const FRAG_VELODROME = `
     c=mix(c,coreColor,pow(focalFade,3.)*.6);
 
     vec3 color;
-    if(lm>.5){color=mix(u_bgColor,c*1.3,combined*.55);}
-    else{color=u_bgColor+c*combined*.9;}
+    if(lm>.5){color=mix(u_bgColor,c*1.3,combined*.38);}
+    else{color=u_bgColor+c*combined*.62;}
 
     float vignette=1.-smoothstep(.4,.9,distance(uv,vec2(.5,.5))*1.3);
     color*=mix(.82,1.,vignette);
+    color+=(hash(gl_FragCoord.xy)-.5)/255.;
     gl_FragColor=vec4(color,1.);
   }
 `;
@@ -213,6 +217,8 @@ const FRAG_VELODROME = `
 
 const FRAG_KEYS = `
   precision mediump float;
+  float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+
   uniform vec2 u_resolution;
   uniform float u_time;
   uniform vec3 u_bgColor;
@@ -236,7 +242,7 @@ const FRAG_KEYS = `
     float wave=(w1+w2+w3+w4)*0.45+0.5;
 
     // envelope: tightest around focal, fading like sustain pedal
-    float env=smoothstep(.85,.0,dist)*smoothstep(.0,.1,dist);
+    float env=smoothstep(1.05,.0,dist)*smoothstep(.0,.1,dist);
 
     // text guard
     float isStacked=smoothstep(960.,860.,u_resolution.x);
@@ -263,11 +269,12 @@ const FRAG_KEYS = `
     intensity=clamp(intensity,0.,1.);
 
     vec3 color;
-    if(lm>.5){color=mix(u_bgColor,c*1.35,intensity*.5);}
-    else{color=u_bgColor+c*intensity*.9;}
+    if(lm>.5){color=mix(u_bgColor,c*1.35,intensity*.35);}
+    else{color=u_bgColor+c*intensity*.62;}
 
     float vignette=1.-smoothstep(.45,.95,distance(uv,vec2(.5,.5))*1.25);
     color*=mix(.84,1.,vignette);
+    color+=(ditherHash(gl_FragCoord.xy)-.5)/255.;
     gl_FragColor=vec4(color,1.);
   }
 `;
@@ -281,6 +288,8 @@ const FRAG_KEYS = `
 
 const FRAG_SIGNAL = `
   precision mediump float;
+  float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+
   uniform vec2 u_resolution;
   uniform float u_time;
   uniform vec3 u_bgColor;
@@ -328,7 +337,7 @@ const FRAG_SIGNAL = `
     float signal=line*(.5+.5*pulse)+glow;
 
     // fade into focal point (data converges)
-    float env=smoothstep(.8,.05,dist);
+    float env=smoothstep(1.,.05,dist);
 
     // text guard
     float isStacked=smoothstep(960.,860.,u_resolution.x);
@@ -351,11 +360,12 @@ const FRAG_SIGNAL = `
     intensity=clamp(intensity,0.,1.);
 
     vec3 color;
-    if(lm>.5){color=mix(u_bgColor,c*1.5,intensity*.68);}
-    else{color=u_bgColor+c*intensity*.85;}
+    if(lm>.5){color=mix(u_bgColor,c*1.5,intensity*.45);}
+    else{color=u_bgColor+c*intensity*.6;}
 
     float vignette=1.-smoothstep(.4,.9,distance(uv,vec2(.5,.5))*1.3);
     color*=mix(.83,1.,vignette);
+    color+=(ditherHash(gl_FragCoord.xy)-.5)/255.;
     gl_FragColor=vec4(color,1.);
   }
 `;
@@ -368,6 +378,8 @@ const FRAG_SIGNAL = `
 
 const FRAG_TOPOLOGY = `
   precision mediump float;
+  float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+
   uniform vec2 u_resolution;
   uniform float u_time;
   uniform vec3 u_bgColor;
@@ -430,7 +442,7 @@ const FRAG_TOPOLOGY = `
     float ey=snoise(ua*2.2+vec2(0.,.01)+t*.4);
     float shade=dot(normalize(vec3(ex-elevation,ey-elevation,.3)),normalize(vec3(1.,1.,2.)))*.5+.5;
 
-    float env=smoothstep(.85,.0,dist);
+    float env=smoothstep(1.05,.0,dist);
 
     float isStacked=smoothstep(960.,860.,u_resolution.x);
     float hGuard=smoothstep(.22,.52,uv.x);
@@ -457,11 +469,12 @@ const FRAG_TOPOLOGY = `
     intensity=clamp(intensity*.9,0.,1.);
 
     vec3 color;
-    if(lm>.5){color=mix(u_bgColor,c*1.5,intensity*.65);}
-    else{color=u_bgColor+c*intensity*.88;}
+    if(lm>.5){color=mix(u_bgColor,c*1.5,intensity*.45);}
+    else{color=u_bgColor+c*intensity*.62;}
 
     float vignette=1.-smoothstep(.45,.95,distance(uv,vec2(.5,.5))*1.25);
     color*=mix(.85,1.,vignette);
+    color+=(ditherHash(gl_FragCoord.xy)-.5)/255.;
     gl_FragColor=vec4(color,1.);
   }
 `;
