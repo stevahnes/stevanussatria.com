@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { mount, flushPromises, VueWrapper } from "@vue/test-utils";
 import Chat from "../Chat.vue";
+import chatSource from "../Chat.vue?raw";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -813,6 +814,8 @@ describe("Chat", () => {
 
       await vi.advanceTimersByTimeAsync(51000);
       expect(wrapper.find(".advocado-nudge").exists()).toBe(true);
+      // FAB stays put: nudge is a sibling overlay, FAB remains in place.
+      expect(wrapper.find(".chat-fab").exists()).toBe(true);
       expect(wrapper.text()).toContain("Psst, this site has a terminal");
 
       await wrapper.find(".advocado-nudge .discovery-dismiss").trigger("click");
@@ -821,6 +824,15 @@ describe("Chat", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("nudge is absolutely anchored so it cannot shift the FAB sideways", () => {
+    // Regression: the nudge used to be in flow, widening the fixed
+    // container and pushing the left-aligned FAB leftwards.
+    expect(chatSource).toMatch(/\.chat-position \{[^}]*align-items: flex-end;/s);
+    expect(chatSource).toMatch(
+      /\.advocado-nudge \{[^}]*position: absolute;[^}]*right: 0;[^}]*bottom: calc\(56px \+ 0\.75rem\);/s,
+    );
   });
 
   it("discards premature pre-tool text and lets the model answer after the result", async () => {

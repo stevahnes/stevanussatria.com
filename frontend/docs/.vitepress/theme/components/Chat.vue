@@ -1177,6 +1177,11 @@ watch(
 <style scoped>
 .chat-position {
   right: max(1rem, calc(50vw - 720px));
+  /* Right-anchor every child so the FAB never shifts when the wider
+     nudge card or chat panel appears above it. */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
 }
 
 /* ── FAB — glass circle matching shader picker aesthetic ── */
@@ -1336,14 +1341,21 @@ watch(
   max-width: 85%;
 }
 
-:root:not(.dark) .discovery-card {
+:root:not(.dark) .discovery-card,
+:root:not(.dark) .advocado-nudge {
   background: rgba(219, 238, 250, 0.95);
   color: #12314a;
 }
 
 .advocado-nudge {
-  max-width: min(320px, calc(100vw - 2rem));
-  margin-bottom: 0.75rem;
+  /* Absolutely anchored above the FAB, right-aligned: appearing or
+     dismissing it cannot resize the fixed container or move the FAB
+     (or anything else) sideways. */
+  position: absolute;
+  right: 0;
+  bottom: calc(56px + 0.75rem);
+  width: min(320px, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
 }
 

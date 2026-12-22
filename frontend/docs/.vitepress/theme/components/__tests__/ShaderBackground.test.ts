@@ -34,11 +34,15 @@ describe("ShaderBackground", () => {
 
   beforeEach(() => {
     sessionStorage.clear();
+    // Ordinary day by default so seasonal windows never flake the suite.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 22, 12));
   });
 
   afterEach(() => {
     wrapper?.unmount();
     sessionStorage.clear();
+    vi.useRealTimers();
   });
 
   // ── Canvas ──────────────────────────────────────────────────────────────────
@@ -134,6 +138,46 @@ describe("ShaderBackground", () => {
     for (const id of SHADER_IDS) {
       expect(labels.some(l => l.includes(id))).toBe(true);
     }
+  });
+
+  it("picker excludes every hidden seasonal shader", async () => {
+    wrapper = mount(ShaderBackground);
+    await openPicker(wrapper);
+    const labels = wrapper.findAll(".option-label").map(el => el.text().toLowerCase());
+    expect(labels).toHaveLength(5);
+    for (const hidden of ["snow", "snowfall", "fireworks", "easter", "coins", "prosperity"]) {
+      expect(labels.some(l => l.includes(hidden))).toBe(false);
+    }
+  });
+
+  it.each([
+    [new Date(2026, 11, 25, 12), "Snowfall"],
+    [new Date(2027, 0, 1, 12), "Snowfall"],
+    [new Date(2026, 7, 31, 12), "Fireworks"],
+    [new Date(2026, 3, 5, 12), "Easter"],
+    [new Date(2027, 1, 6, 12), "Prosperity"],
+  ])("seasonal shader wins first on %s and stays out of the picker", async (date, label) => {
+    vi.setSystemTime(date);
+    sessionStorage.setItem("activeShader", "velodrome");
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find(".picker-toggle").attributes("title")).toContain(label);
+    // Stored picker choice is preserved, not overwritten by the seasonal id.
+    expect(sessionStorage.getItem("activeShader")).toBe("velodrome");
+    await openPicker(wrapper);
+    expect(wrapper.findAll(".picker-option")).toHaveLength(5);
+    expect(wrapper.find(".picker-option.active").exists()).toBe(false);
+  });
+
+  it("switchShader events cannot select a hidden seasonal shader", async () => {
+    wrapper = mount(ShaderBackground);
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    const before = wrapper.find(".picker-toggle").attributes("title");
+    window.dispatchEvent(new CustomEvent("switchShader", { detail: { id: "snow" } }));
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find(".picker-toggle").attributes("title")).toBe(before);
   });
 
   // ── Picker — shader selection (limited by no-WebGL) ─────────────────────────
