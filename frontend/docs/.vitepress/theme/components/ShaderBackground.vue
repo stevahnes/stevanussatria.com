@@ -48,8 +48,20 @@ const VERT = `
 //  1. AURORA  (original – kept intact)
 // ─────────────────────────────────────────────
 
+// Precision note (applies to all five fragment shaders below): request highp
+// where the GPU supports it, falling back to mediump. The sin-based hashes
+// (fract(sin(dot(p, ...)) * 43758.5453)) and Signal's Voronoi edge distance
+// (sqrt(minD2) - sqrt(minD1), thresholded at 0.06) need more than mediump's
+// ~10-bit mantissa: on some mobile/WebView GPUs the hash and edge values
+// collapse, edge ~= 0 everywhere, and Signal paints as a solid blue fill
+// instead of thin cell edges. Do not "simplify" this back to mediump.
+
 const FRAG_AURORA = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
   precision mediump float;
+#endif
   float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 
   uniform vec2 u_resolution;
@@ -137,7 +149,11 @@ const FRAG_AURORA = `
 // ─────────────────────────────────────────────
 
 const FRAG_VELODROME = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
   precision mediump float;
+#endif
   uniform vec2 u_resolution;
   uniform float u_time;
   uniform vec3 u_bgColor;
@@ -216,7 +232,11 @@ const FRAG_VELODROME = `
 // ─────────────────────────────────────────────
 
 const FRAG_KEYS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
   precision mediump float;
+#endif
   float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 
   uniform vec2 u_resolution;
@@ -287,7 +307,11 @@ const FRAG_KEYS = `
 // ─────────────────────────────────────────────
 
 const FRAG_SIGNAL = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
   precision mediump float;
+#endif
   float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 
   uniform vec2 u_resolution;
@@ -377,7 +401,11 @@ const FRAG_SIGNAL = `
 // ─────────────────────────────────────────────
 
 const FRAG_TOPOLOGY = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
   precision mediump float;
+#endif
   float ditherHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 
   uniform vec2 u_resolution;
@@ -496,7 +524,13 @@ const isMounted = ref(false);
 // Set when WebGL context creation fails (some in-app WebViews): the canvas
 // stays hidden instead of painting an opaque blank rectangle over the hero.
 const webglUnavailable = ref(false);
+// Set by the runtime pixel probe below when Signal collapses to a
+// saturated blue fill on this GPU. The
+// canvas hides (CSS ambient background remains) and the picker stays
+// available so the visitor can switch to a shader that renders correctly.
+const shaderBroken = ref(false);
 const showPicker = ref(false);
+let probePending = false;
 
 // Pick a random shader once per hard page load, persist through SPA navigation.
 // sessionStorage survives Vue-router pushes but is cleared on a true reload —
@@ -606,6 +640,9 @@ function switchShader(id: ShaderId) {
 
   activeShader.value = id;
   showPicker.value = false;
+  // Every shader gets a fresh chance; Signal's first frame is probed.
+  shaderBroken.value = false;
+  probePending = id === "signal";
   sessionStorage.setItem("activeShader", id);
 }
 
@@ -695,6 +732,35 @@ onMounted(() => {
     const FRAME_INTERVAL = 1000 / 30; // 30fps is indistinguishable for a slow ambient shader
     let lastFrame = 0;
 
+    // Some WebView GPUs declare highp yet still collapse Signal's Voronoi
+    // edge distance, painting a saturated blue fill instead of sparse thin
+    // lines on the dark background. Sample the first Signal frame (same
+    // task as the draw, so the drawing buffer is still valid) and hide the
+    // canvas if most samples are saturated blue. Healthy Signal is mostly
+    // background, so this cannot false-positive on a correct render.
+    const probeSignalFrame = () => {
+      probePending = false;
+      if (!gl || canvas.width === 0 || canvas.height === 0) return;
+      const SAMPLES = 24;
+      const pixel = new Uint8Array(4);
+      let saturated = 0;
+      for (let y = 0; y < SAMPLES; y++) {
+        for (let x = 0; x < SAMPLES; x++) {
+          gl.readPixels(
+            Math.floor(((x + 0.5) / SAMPLES) * canvas.width),
+            Math.floor(((y + 0.5) / SAMPLES) * canvas.height),
+            1,
+            1,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            pixel,
+          );
+          if (pixel[2] > 90 && pixel[2] > pixel[0] + 60) saturated++;
+        }
+      }
+      if (saturated / (SAMPLES * SAMPLES) > 0.55) shaderBroken.value = true;
+    };
+
     const drawFrame = (now: number) => {
       if (!gl || !currentProgram) return;
       const t = (now - startTime) / 1000;
@@ -705,6 +771,7 @@ onMounted(() => {
       gl.uniform1f(uniformLocs.time, t);
       gl.uniform3f(uniformLocs.bg, ...bgColorUniform.value);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (probePending) probeSignalFrame();
     };
 
     const render = (now: number) => {
@@ -769,7 +836,7 @@ onUnmounted(() => {
 
 <template>
   <canvas
-    v-show="isMounted && !webglUnavailable"
+    v-show="isMounted && !webglUnavailable && !shaderBroken"
     ref="canvasRef"
     class="shader-bg"
     aria-hidden="true"
