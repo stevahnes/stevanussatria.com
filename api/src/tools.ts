@@ -42,8 +42,10 @@ export const clientTools = {
     description:
       "Open the site's hidden terminal, optionally running one safe starter command. " +
       "Never use this for glitch mode; suggest it instead so the visitor chooses.",
+    // Nullable, not optional: OpenAI strict tool schemas require every
+    // property in `required`; an optional field rejects the whole request.
     parameters: z.object({
-      command: z.enum(ADVOCADO_TERMINAL_COMMANDS).optional(),
+      command: z.enum(ADVOCADO_TERMINAL_COMMANDS).nullable(),
     }),
   }),
   suggest_discovery: tool({

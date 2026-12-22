@@ -63,7 +63,8 @@ export function parseToolCall(value: unknown): AdvocadoToolCall | null {
         ? { toolCallId, toolName, args: { target: args.target as AdvocadoHighlight } }
         : null;
     case "open_terminal": {
-      if (args.command === undefined) return { toolCallId, toolName, args: {} };
+      if (args.command === undefined || args.command === null)
+        return { toolCallId, toolName, args: {} };
       return typeof args.command === "string" &&
         (ADVOCADO_TERMINAL_COMMANDS as readonly string[]).includes(args.command)
         ? { toolCallId, toolName, args: { command: args.command as AdvocadoTerminalCommand } }
@@ -86,7 +87,19 @@ export function parseToolCall(value: unknown): AdvocadoToolCall | null {
  */
 export function parseStreamLine(
   line: string,
-): { type: "text"; text: string } | { type: "tool"; call: AdvocadoToolCall } | null {
+):
+  | { type: "text"; text: string }
+  | { type: "tool"; call: AdvocadoToolCall }
+  | { type: "error"; text: string }
+  | null {
+  if (line.startsWith("3:")) {
+    try {
+      const text = JSON.parse(line.slice(2)) as unknown;
+      return { type: "error", text: typeof text === "string" ? text : "An error occurred." };
+    } catch {
+      return { type: "error", text: "An error occurred." };
+    }
+  }
   if (line.startsWith("0:")) {
     try {
       const text = JSON.parse(line.slice(2)) as unknown;

@@ -23,6 +23,9 @@ describe("clientTools", () => {
     const terminal = clientTools.open_terminal.parameters;
     assert.equal(terminal.safeParse({ command: "help" }).success, true);
     assert.equal(terminal.safeParse({ command: "glitch" }).success, false);
+    // Strict tool schemas: command is required-but-nullable, never optional.
+    assert.equal(terminal.safeParse({ command: null }).success, true);
+    assert.equal(terminal.safeParse({}).success, false);
   });
 });
 
