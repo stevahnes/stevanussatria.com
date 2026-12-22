@@ -52,9 +52,16 @@ const seedVpDoc = (html: string): (() => void) => {
 // Mount, advance past the 100ms hydration timer, and flush all promises.
 const mountReady = async (props = {}) => {
   const wrapper = mount(DownloadResume, { props });
-  vi.advanceTimersByTime(150);
   await flushPromises();
   return wrapper;
+};
+
+// Dynamic jsPDF import resolves over several microtask turns.
+const clickAndSettle = async (wrapper: Awaited<ReturnType<typeof mountReady>>) => {
+  await wrapper.find("[data-download-resume]").trigger("click");
+  await vi.waitFor(() =>
+    expect(wrapper.find("[data-download-resume]").attributes("aria-busy")).toBe("false"),
+  );
 };
 
 // ─── Suite ────────────────────────────────────────────────────────────────────
@@ -75,9 +82,14 @@ describe("DownloadResume", () => {
 
   // ── Loading / hydration state ────────────────────────────────────────────────
 
-  it("shows loading button initially", () => {
+  it("shows the real download button immediately, no loading swap", () => {
     const wrapper = mount(DownloadResume);
-    expect(wrapper.text()).toContain("Loading...");
+    expect(wrapper.find("[data-download-resume]").exists()).toBe(true);
+    expect(wrapper.text()).toContain("Download Resume");
+    expect(wrapper.text()).not.toContain("Loading...");
+    const style = wrapper.find("button").attributes("style") ?? "";
+    expect(style).toContain("min-width: 180px");
+    expect(style).toContain("height: 42px");
   });
 
   it("shows download button after hydration delay", async () => {
@@ -99,11 +111,10 @@ describe("DownloadResume", () => {
     expect(wrapper.findAll("button")).toHaveLength(1);
   });
 
-  it("loading button has wait cursor and reduced opacity", () => {
+  it("idle button has no wait cursor", () => {
     const wrapper = mount(DownloadResume);
     const style = wrapper.find("button").attributes("style") ?? "";
-    expect(style).toContain("opacity");
-    expect(style).toContain("wait");
+    expect(style).not.toContain("wait");
   });
 
   it("download button does not have wait cursor", async () => {
@@ -116,8 +127,7 @@ describe("DownloadResume", () => {
   it("does not call jsPDF.save when no .vp-doc exists (resumeMarkdown empty)", async () => {
     // No seedVpDoc → extractResumeContent finds nothing → resumeMarkdown = ""
     const wrapper = await mountReady();
-    await wrapper.find("[data-download-resume]").trigger("click");
-    await flushPromises();
+    await clickAndSettle(wrapper);
     expect(mockSave).not.toHaveBeenCalled();
   });
 
@@ -130,8 +140,7 @@ describe("DownloadResume", () => {
 
     const cleanup = seedVpDoc("<p>Hello</p><button>Click me</button>");
     const wrapper = await mountReady();
-    await wrapper.find("[data-download-resume]").trigger("click");
-    await flushPromises();
+    await clickAndSettle(wrapper);
 
     const md = mock.mock.calls[0]?.[0] as string;
     expect(md).toContain("Hello");
@@ -144,10 +153,11 @@ describe("DownloadResume", () => {
     const mock = parseResumeMarkdown as ReturnType<typeof vi.fn>;
     mock.mockClear();
 
-    const cleanup = seedVpDoc("<p>Real content</p><div>Chat with Advocado</div>");
+    const cleanup = seedVpDoc(
+      '<p>Real content</p><div class="chat-widget">Chat with Advocado</div>',
+    );
     const wrapper = await mountReady();
-    await wrapper.find("[data-download-resume]").trigger("click");
-    await flushPromises();
+    await clickAndSettle(wrapper);
 
     const md = mock.mock.calls[0]?.[0] as string;
     expect(md).not.toContain("Advocado");
@@ -164,8 +174,7 @@ describe("DownloadResume", () => {
 
     const cleanup = seedVpDoc("<h1>My Name</h1>");
     const wrapper = await mountReady();
-    await wrapper.find("[data-download-resume]").trigger("click");
-    await flushPromises();
+    await clickAndSettle(wrapper);
 
     expect(mock.mock.calls[0]?.[0] as string).toContain("# My Name");
     cleanup();
@@ -178,8 +187,7 @@ describe("DownloadResume", () => {
 
     const cleanup = seedVpDoc("<h2>Experience</h2>");
     const wrapper = await mountReady();
-    await wrapper.find("[data-download-resume]").trigger("click");
-    await flushPromises();
+    await clickAndSettle(wrapper);
 
     expect(mock.mock.calls[0]?.[0] as string).toContain("## Experience");
     cleanup();
@@ -192,8 +200,7 @@ describe("DownloadResume", () => {
 
     const cleanup = seedVpDoc("<h3>Role</h3>");
     const wrapper = await mountReady();
-    await wrapper.find("[data-download-resume]").trigger("click");
-    await flushPromises();
+    await clickAndSettle(wrapper);
 
     expect(mock.mock.calls[0]?.[0] as string).toContain("### Role");
     cleanup();
@@ -206,8 +213,7 @@ describe("DownloadResume", () => {
 
     const cleanup = seedVpDoc("<p>Some paragraph text</p>");
     const wrapper = await mountReady();
-    await wrapper.find("[data-download-resume]").trigger("click");
-    await flushPromises();
+    await clickAndSettle(wrapper);
 
     expect(mock.mock.calls[0]?.[0] as string).toContain("Some paragraph text");
     cleanup();
@@ -220,8 +226,7 @@ describe("DownloadResume", () => {
 
     const cleanup = seedVpDoc("<ul><li>Item one</li><li>Item two</li></ul>");
     const wrapper = await mountReady();
-    await wrapper.find("[data-download-resume]").trigger("click");
-    await flushPromises();
+    await clickAndSettle(wrapper);
 
     const md = mock.mock.calls[0]?.[0] as string;
     expect(md).toContain("- Item one");
@@ -236,8 +241,7 @@ describe("DownloadResume", () => {
 
     const cleanup = seedVpDoc("<p><strong>Bold text</strong></p>");
     const wrapper = await mountReady();
-    await wrapper.find("[data-download-resume]").trigger("click");
-    await flushPromises();
+    await clickAndSettle(wrapper);
 
     expect(mock.mock.calls[0]?.[0] as string).toContain("**Bold text**");
     cleanup();
@@ -250,8 +254,7 @@ describe("DownloadResume", () => {
 
     const cleanup = seedVpDoc("<p><b>Also bold</b></p>");
     const wrapper = await mountReady();
-    await wrapper.find("[data-download-resume]").trigger("click");
-    await flushPromises();
+    await clickAndSettle(wrapper);
 
     expect(mock.mock.calls[0]?.[0] as string).toContain("**Also bold**");
     cleanup();
@@ -264,8 +267,7 @@ describe("DownloadResume", () => {
 
     const cleanup = seedVpDoc('<p><a href="https://example.com">My Link</a></p>');
     const wrapper = await mountReady();
-    await wrapper.find("[data-download-resume]").trigger("click");
-    await flushPromises();
+    await clickAndSettle(wrapper);
 
     expect(mock.mock.calls[0]?.[0] as string).toContain("[My Link](https://example.com)");
     cleanup();
@@ -278,8 +280,7 @@ describe("DownloadResume", () => {
 
     const cleanup = seedVpDoc("<p>Line one<br>Line two</p>");
     const wrapper = await mountReady();
-    await wrapper.find("[data-download-resume]").trigger("click");
-    await flushPromises();
+    await clickAndSettle(wrapper);
 
     expect(mock.mock.calls[0]?.[0] as string).toContain("Line one\nLine two");
     cleanup();
@@ -292,8 +293,7 @@ describe("DownloadResume", () => {
 
     const cleanup = seedVpDoc("<section><span>Span content</span></section>");
     const wrapper = await mountReady();
-    await wrapper.find("[data-download-resume]").trigger("click");
-    await flushPromises();
+    await clickAndSettle(wrapper);
 
     expect(mock.mock.calls[0]?.[0] as string).toContain("Span content");
     cleanup();
@@ -306,8 +306,7 @@ describe("DownloadResume", () => {
 
     const cleanup = seedVpDoc("<ul><li><strong>Key:</strong> value</li></ul>");
     const wrapper = await mountReady();
-    await wrapper.find("[data-download-resume]").trigger("click");
-    await flushPromises();
+    await clickAndSettle(wrapper);
 
     const md = mock.mock.calls[0]?.[0] as string;
     expect(md).toContain("**Key:**");

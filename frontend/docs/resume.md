@@ -19,7 +19,8 @@ head:
 ---
 
 <script setup lang="ts">
-import { defineAsyncComponent, ref, onMounted, nextTick } from 'vue'
+import { ref, onMounted, nextTick } from 'vue'
+import DownloadResumeButton from './components/DownloadResume.vue'
 
 const isClient = ref(false)
 const downloadButtonRef = ref(null)
@@ -57,20 +58,10 @@ onMounted(async () => {
   }
 })
 
-const DownloadResumeButton = defineAsyncComponent({
-  loader: () => import('./components/DownloadResume.vue'),
-  loadingComponent: {
-    template: `<button class="!border-none !py-2.5 !px-6 !text-center !no-underline !inline-block !text-base !m-1 !cursor-wait !rounded-full !font-medium !transition-all !duration-300 !shadow-sm !font-sans !tracking-wide !bg-gray-400 !text-white">Loading...</button>`
-  },
-  delay: 0,
-  timeout: 10000
-})
 </script>
 
-<div style="text-align: right; margin-bottom: 20px;">
-  <ClientOnly>
-    <DownloadResumeButton ref="downloadComponentRef" filename="Stevanus SATRIA.pdf" />
-  </ClientOnly>
+<div style="text-align: right; margin-bottom: 20px; min-height: 50px;">
+  <DownloadResumeButton ref="downloadComponentRef" filename="Stevanus SATRIA.pdf" />
 </div>
 
 # STEVANUS SATRIA
