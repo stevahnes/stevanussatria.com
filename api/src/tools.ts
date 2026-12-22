@@ -21,11 +21,26 @@ export const ADVOCADO_PAGE_KEYS = [
   "adventures/skyline",
 ] as const;
 
-export const ADVOCADO_HIGHLIGHT_KEYS = ["company-strip", "flight-map", "bookshelf"] as const;
+export const ADVOCADO_HIGHLIGHT_KEYS = [
+  "company-strip",
+  "flight-map",
+  "bookshelf",
+  "projects",
+] as const;
 
-export const ADVOCADO_TERMINAL_COMMANDS = ["help", "whoami", "skills", "contact"] as const;
+export const ADVOCADO_TERMINAL_COMMANDS = [
+  "help",
+  "whoami",
+  "skills",
+  "contact",
+] as const;
 
-export const ADVOCADO_FEATURE_KEYS = ["terminal", "glitch", "flight-map", "bookshelf"] as const;
+export const ADVOCADO_FEATURE_KEYS = [
+  "terminal",
+  "glitch",
+  "flight-map",
+  "bookshelf",
+] as const;
 
 export const clientTools = {
   navigate: tool({
@@ -35,7 +50,7 @@ export const clientTools = {
   }),
   highlight: tool({
     description:
-      "Scroll to and highlight a registered section of the site, navigating there first if needed. For 'show me' asks and explicitly named sections, such as the flight map or bookshelf. Call this with no accompanying text; after the tool result returns, summarise or answer in chat.",
+      "Scroll to and highlight a registered section of the site, navigating there first if needed. For 'show me' asks and explicitly named sections, such as the flight map, bookshelf, or projects grid. Call this with no accompanying text; after the tool result returns, summarise or answer in chat.",
     parameters: z.object({ target: z.enum(ADVOCADO_HIGHLIGHT_KEYS) }),
   }),
   open_terminal: tool({

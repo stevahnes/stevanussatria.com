@@ -293,7 +293,9 @@ const executeToolCall = async (
       await nextTick();
       // Give the target page a beat to mount its components.
       await new Promise(r => setTimeout(r, 350));
-      const el = document.querySelector(`[data-advocado="${call.args.target}"]`);
+      const el = document.querySelector(
+        "selector" in target ? target.selector : `[data-advocado="${call.args.target}"]`,
+      );
       if (!el) return { ok: false, detail: `Could not find ${target.label} on the page` };
       el.scrollIntoView({
         behavior: prefersReducedMotion() ? "auto" : "smooth",

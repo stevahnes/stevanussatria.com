@@ -21,6 +21,10 @@ export const ADVOCADO_HIGHLIGHTS = {
   "company-strip": { page: "home", label: "Where Steve has contributed" },
   "flight-map": { page: "adventures/skyline", label: "Flight map" },
   bookshelf: { page: "bookshelf", label: "Bookshelf" },
+  // VitePress renders the projects grid as .VPFeatures; there is no
+  // component to hang a data-advocado anchor on, so the registry carries
+  // the selector. The model still only ever names the enum target.
+  projects: { page: "projects", label: "Projects", selector: ".VPFeatures" },
 } as const;
 export type AdvocadoHighlight = keyof typeof ADVOCADO_HIGHLIGHTS;
 

@@ -82,8 +82,14 @@ describe("registry contract", () => {
     ]
       .map(p => readFileSync(join(repoRoot, p), "utf8"))
       .join("\n");
-    for (const target of Object.keys(ADVOCADO_HIGHLIGHTS)) {
-      expect(sources).toContain(`data-advocado="${target}"`);
+    for (const [target, entry] of Object.entries(ADVOCADO_HIGHLIGHTS)) {
+      if ("selector" in entry) {
+        // Registry-selector targets (projects grid) have no anchor component;
+        // the selector must be a plain class the theme renders.
+        expect(entry.selector).toMatch(/^\.[A-Za-z][\w-]*$/);
+      } else {
+        expect(sources).toContain(`data-advocado="${target}"`);
+      }
     }
   });
 
