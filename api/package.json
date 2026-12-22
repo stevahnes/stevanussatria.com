@@ -9,7 +9,8 @@
     "ingest": "tsx scripts/ingest.ts",
     "test": "tsx --test \"src/**/*.test.ts\" \"src/**/*.test.mjs\" \"scripts/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "test:coverage": "c8 npm test"
+    "test:coverage": "c8 npm test",
+    "ingest:check": "tsx scripts/ingest.ts --check"
   },
   "dependencies": {
     "@ai-sdk/openai": "^1.3.24",
