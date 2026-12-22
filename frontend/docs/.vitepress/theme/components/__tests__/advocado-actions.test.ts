@@ -26,6 +26,10 @@ describe("parseToolCall", () => {
       toolName: "open_terminal",
       args: {},
     });
+    // API schema is required-but-nullable (strict tool schemas).
+    expect(
+      parseToolCall({ toolCallId: "3", toolName: "open_terminal", args: { command: null } }),
+    ).toEqual({ toolCallId: "3", toolName: "open_terminal", args: {} });
   });
 
   it("rejects off-registry pages, selectors, URLs and commands", () => {
@@ -61,6 +65,10 @@ describe("parseStreamLine", () => {
       parseStreamLine('9:{"toolCallId":"a","toolName":"navigate","args":{"page":"x"}}'),
     ).toBeNull();
     expect(parseStreamLine("9:not json")).toBeNull();
+    expect(parseStreamLine('3:"An error occurred."')).toEqual({
+      type: "error",
+      text: "An error occurred.",
+    });
     expect(parseStreamLine('d:{"finishReason":"stop"}')).toBeNull();
   });
 });

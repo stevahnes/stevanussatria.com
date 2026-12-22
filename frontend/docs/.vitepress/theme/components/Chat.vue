@@ -383,6 +383,7 @@ const sendMessage = async (): Promise<void> => {
       const handleLine = async (line: string): Promise<void> => {
         const parsed = parseStreamLine(line);
         if (!parsed) return;
+        if (parsed.type === "error") throw new Error(parsed.text);
         if (parsed.type === "tool") {
           toolCalls.push(parsed.call);
           return;
