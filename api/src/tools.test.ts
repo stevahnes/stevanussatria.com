@@ -16,6 +16,13 @@ describe("clientTools", () => {
     }
   });
 
+  it("describes show-me as action plus answer", () => {
+    assert.match(clientTools.navigate.description ?? "", /'show me' asks/);
+    assert.match(clientTools.navigate.description ?? "", /summarise in chat/);
+    assert.match(clientTools.highlight.description ?? "", /'show me' asks/);
+    assert.match(clientTools.highlight.description ?? "", /summarise or answer in chat/);
+  });
+
   it("rejects off-enum arguments", () => {
     const navigate = clientTools.navigate.parameters;
     assert.equal(navigate.safeParse({ page: "projects" }).success, true);
