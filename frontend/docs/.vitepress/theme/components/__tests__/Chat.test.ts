@@ -672,7 +672,7 @@ describe("Chat", () => {
     await flushPromises();
 
     expect(wrapper.find(".action-chip").exists()).toBe(true);
-    expect(wrapper.text()).toContain("→ projects");
+    expect(wrapper.text()).toContain("→ Took you to Projects");
     expect(wrapper.text()).toContain("Here are his projects.");
     expect(bodies).toHaveLength(2);
     expect(bodies[0].continuation).toBe(false);
@@ -711,6 +711,8 @@ describe("Chat", () => {
     await wrapper.find(".discovery-do").trigger("click");
     await flushPromises();
     expect(terminalEvents).toEqual(["openTerminal"]);
+    // Chat steps aside so the terminal overlay does not bury it.
+    expect(wrapper.find(".chat-fab").exists()).toBe(true);
     window.removeEventListener("openTerminal", listener);
   });
 
@@ -765,6 +767,9 @@ describe("Chat", () => {
     await new Promise(r => setTimeout(r, 450));
     await flushPromises();
 
+    // Chat stepped aside for the terminal overlay; reopen to see the chips.
+    await wrapper.find(".chat-fab").trigger("click");
+    await flushPromises();
     expect(wrapper.text()).toContain("◎ Highlighted where steve has contributed");
     expect(wrapper.text()).toContain("> _ Terminal opened");
     expect(terminalEvents).toEqual(["openTerminal"]);
@@ -816,5 +821,49 @@ describe("Chat", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("discards premature pre-tool text and lets the model answer after the result", async () => {
+    const target = document.createElement("section");
+    target.setAttribute("data-advocado", "flight-map");
+    target.scrollIntoView = vi.fn();
+    document.body.appendChild(target);
+    const bodies: Array<{ messages: unknown[] }> = [];
+    const mockFetch = vi.fn().mockImplementation((_url: string, init: { body: string }) => {
+      bodies.push(JSON.parse(init.body) as { messages: unknown[] });
+      return Promise.resolve(
+        bodies.length === 1
+          ? streamOf([
+              '0:"I couldn\'t open the flight map from here. You can type /terminal anywhere on the site to access hidden features."',
+              '9:{"toolCallId":"t9","toolName":"highlight","args":{"target":"flight-map"}}',
+            ])
+          : streamOf([
+              '0:"Here is his flight map. His recent flights include Singapore to Seoul and Jeju."',
+            ]),
+      );
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    seedExpandedSession();
+    wrapper = mount(Chat);
+    await flushPromises();
+    await wrapper.find(".chat-fab").trigger("click");
+    await flushPromises();
+
+    await wrapper.find("textarea").setValue("Show me Steve's recent flights");
+    await wrapper.find("textarea").trigger("keydown", { key: "Enter", shiftKey: false });
+    await flushPromises();
+    await new Promise(r => setTimeout(r, 450));
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("◎ Highlighted flight map");
+    expect(wrapper.text()).toContain("His recent flights include Singapore to Seoul and Jeju.");
+    expect(wrapper.text()).not.toContain("couldn't open");
+    expect(wrapper.text()).not.toContain("/terminal");
+    // Premature text never enters model history either, so the continuation
+    // cannot agree with its own false failure.
+    expect(JSON.stringify(bodies[1].messages)).not.toContain("couldn't open");
+    expect(JSON.stringify(bodies[1].messages)).toContain("Highlighted Flight map");
+    target.remove();
   });
 });
