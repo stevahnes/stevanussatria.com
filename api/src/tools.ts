@@ -30,18 +30,18 @@ export const ADVOCADO_FEATURE_KEYS = ["terminal", "glitch", "flight-map", "books
 export const clientTools = {
   navigate: tool({
     description:
-      "Take the visitor to a page on Steve's site. Prefer acting over describing where to click.",
+      "Take the visitor to a page on Steve's site. Only for explicit movement asks (take me, go to, open the page), never for informational show/tell questions, which are answered in chat. Call this with no accompanying text; confirm after the tool result returns.",
     parameters: z.object({ page: z.enum(ADVOCADO_PAGE_KEYS) }),
   }),
   highlight: tool({
     description:
-      "Scroll to and highlight a registered section of the site, navigating there first if needed.",
+      "Scroll to and highlight a registered section of the site, navigating there first if needed. For visual artefacts like the flight map or an explicitly named section, not informational questions. Call this with no accompanying text; confirm after the tool result returns.",
     parameters: z.object({ target: z.enum(ADVOCADO_HIGHLIGHT_KEYS) }),
   }),
   open_terminal: tool({
     description:
       "Open the site's hidden terminal, optionally running one safe starter command. " +
-      "Never use this for glitch mode; suggest it instead so the visitor chooses.",
+      "Never use this for glitch mode; suggest it instead so the visitor chooses. Call this with no accompanying text; confirm after the tool result returns.",
     // Nullable, not optional: OpenAI strict tool schemas require every
     // property in `required`; an optional field rejects the whole request.
     parameters: z.object({

@@ -52,9 +52,9 @@ const INITIAL_GREETING = "Hi! What would you like to learn about Steve today?";
 
 const PROMPT_SUGGESTIONS = [
   "Tell me about Steve's background",
-  "Take me to Steve's projects",
+  "Show me Steve's projects",
+  "Show me his flight map",
   "Show me something hidden",
-  "Show me Steve's recent projects",
   "How can I contact Steve?",
 ] as const;
 
@@ -171,6 +171,8 @@ const resetChat = (): void => {
   isCompactMode.value = true;
   isFullHeight.value = false;
   lastFailedMessage.value = null;
+  suggestionsThisSession.value = 0;
+  suggestedFeatures.value = new Set();
   sessionStorage.removeItem("chatMessages");
   sessionStorage.removeItem("chatCompactMode");
   localStorage.removeItem("chatFullHeight");
@@ -232,6 +234,10 @@ const undoAction = (undoPath: string): void => {
 };
 
 const openTerminal = (command?: string): void => {
+  // The terminal is a full overlay; step the chat aside so it is not buried
+  // underneath it. The action chip stays in history for when chat reopens.
+  isMiniChat.value = false;
+  localStorage.setItem("miniChatExpanded", "false");
   window.dispatchEvent(new CustomEvent("openTerminal", { detail: { command } }));
 };
 
@@ -273,7 +279,11 @@ const executeToolCall = async (
       const path = ADVOCADO_PAGES[call.args.page];
       const previous = window.location.pathname;
       await router.go(path);
-      pushActionChip(`→ ${call.args.page}`, previous !== path ? previous : undefined);
+      const pageLabel = call.args.page.split("/").pop() ?? call.args.page;
+      pushActionChip(
+        `→ Took you to ${pageLabel.charAt(0).toUpperCase()}${pageLabel.slice(1)}`,
+        previous !== path ? previous : undefined,
+      );
       return { ok: true, detail: `Navigated to ${path}` };
     }
     case "highlight": {
@@ -379,6 +389,7 @@ const sendMessage = async (): Promise<void> => {
       let buffer = "";
       const toolCalls: AdvocadoToolCall[] = [];
       let roundText = "";
+      let roundBubbleIndex: number | null = null;
 
       const handleLine = async (line: string): Promise<void> => {
         const parsed = parseStreamLine(line);
@@ -391,6 +402,7 @@ const sendMessage = async (): Promise<void> => {
         if (!assistantMessageAdded) {
           messages.value.push({ role: "assistant", content: "", timestamp: Date.now() });
           assistantMessageAdded = true;
+          roundBubbleIndex = messages.value.length - 1;
         }
         currentAssistantContent += parsed.text;
         roundText += parsed.text;
@@ -409,6 +421,21 @@ const sendMessage = async (): Promise<void> => {
         for (const line of lines) await handleLine(line);
       }
       if (buffer) await handleLine(buffer);
+
+      // Text emitted in the same response as an action tool call is
+      // premature: the model cannot know the outcome yet, and in practice
+      // it hedged with false failure text while the action then succeeded.
+      // Discard it structurally; after the tool result returns, the model
+      // continues and says everything itself, confirmation and answer.
+      const hasActionCall = toolCalls.some(c => c.toolName !== "suggest_discovery");
+      if (hasActionCall && roundText && roundBubbleIndex !== null) {
+        messages.value.splice(roundBubbleIndex, 1);
+        messages.value = [...messages.value];
+        roundText = "";
+        roundBubbleIndex = null;
+        assistantMessageAdded = false;
+        currentAssistantContent = "";
+      }
 
       if (toolCalls.length === 0) break;
 
@@ -567,7 +594,11 @@ onMounted(async () => {
     try {
       const parsed = JSON.parse(savedMessages) as ChatMessage[];
       if (Array.isArray(parsed) && parsed.length > 0) {
-        messages.value = parsed;
+        // Discovery cards and undo actions are momentary; do not resurrect
+        // them on reload. Action chips stay as a plain audit trail.
+        messages.value = parsed
+          .filter(m => !m.discovery)
+          .map(m => (m.action ? { ...m, action: { label: m.action.label } } : m));
         isCompactMode.value = sessionStorage.getItem("chatCompactMode") === "false" ? false : true;
       }
     } catch {
@@ -683,10 +714,10 @@ watch(
       :class="[
         '!rounded-2xl !transition-all',
         tc(
-          '!bg-gray-900/60 !border !border-white/10 !shadow-[0_8px_32px_rgba(0,0,0,0.3)]',
-          '!bg-white/60 !border !border-white/20 !shadow-[0_8px_32px_rgba(0,0,0,0.08)]',
+          '!bg-gray-900/90 !border !border-white/10 !shadow-[0_8px_32px_rgba(0,0,0,0.3)]',
+          '!bg-white/90 !border !border-white/20 !shadow-[0_8px_32px_rgba(0,0,0,0.08)]',
         ),
-        '!backdrop-blur-[20px]',
+        '!backdrop-blur-[20px] chat-panel',
         '!flex !flex-col',
         isCompactMode
           ? '!h-auto !w-[calc(100vw-2rem)] sm:!w-[400px] !max-w-[400px]'
@@ -1294,12 +1325,18 @@ watch(
 .discovery-card,
 .advocado-nudge {
   border: 1px solid rgba(0, 102, 178, 0.4);
-  background: rgba(0, 102, 178, 0.1);
+  background: rgba(10, 25, 40, 0.92);
+  color: #eef6fb;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-radius: 14px;
   padding: 0.8rem 1rem;
   max-width: 85%;
+}
+
+:root:not(.dark) .discovery-card {
+  background: rgba(219, 238, 250, 0.95);
+  color: #12314a;
 }
 
 .advocado-nudge {

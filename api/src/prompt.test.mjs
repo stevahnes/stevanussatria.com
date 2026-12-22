@@ -36,7 +36,17 @@ test("contact rule outranks tone and precedes site content", () => {
 
 test("agentic tools section is present with guardrails", () => {
   assert.match(prompt, /You can act on the site/);
-  assert.match(prompt, /Prefer acting over describing where to click/);
+  assert.match(prompt, /Informational asks stay in chat/);
+  assert.match(prompt, /show me Steve's projects/);
+  assert.match(prompt, /Movement asks act/);
+  assert.match(prompt, /take me to his projects/);
+  assert.match(prompt, /show me his flight map/);
+  assert.match(prompt, /Never yank the visitor to another page/);
+  assert.match(prompt, /send no text in the same response as the tool call/);
+  assert.match(prompt, /never claim it failed before the result returns/);
+  assert.match(prompt, /never offer it as a substitute for a page or section/);
+  assert.match(prompt, /Acting never replaces answering/);
+  assert.match(prompt, /highlight the flight map and reply with his recent flights/);
   assert.match(prompt, /at most one suggest_discovery card/);
   assert.match(prompt, /always suggest it, never trigger it/);
   assert.match(prompt, /Never claim an action succeeded until its tool result returns/);
