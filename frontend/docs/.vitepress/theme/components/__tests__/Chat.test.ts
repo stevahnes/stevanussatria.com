@@ -630,4 +630,191 @@ describe("Chat", () => {
     const sendBtn = wrapper.find('[aria-label="Send message"]');
     expect(sendBtn.find(".animate-spin").exists()).toBe(false);
   });
+
+  // ── Agentic tools ───────────────────────────────────────────────────────────
+
+  const streamOf = (lines: string[]) => {
+    const encoder = new TextEncoder();
+    return {
+      ok: true,
+      body: new ReadableStream({
+        start(ctrl) {
+          for (const line of lines) ctrl.enqueue(encoder.encode(line + "\n"));
+          ctrl.close();
+        },
+      }),
+    };
+  };
+
+  it("executes a navigate tool call, shows a chip, and continues the turn", async () => {
+    const bodies: Array<{ continuation?: boolean }> = [];
+    const mockFetch = vi.fn().mockImplementation((_url: string, init: { body: string }) => {
+      bodies.push(JSON.parse(init.body) as { continuation?: boolean });
+      return Promise.resolve(
+        bodies.length === 1
+          ? streamOf([
+              '0:"Taking you there."',
+              '9:{"toolCallId":"t1","toolName":"navigate","args":{"page":"projects"}}',
+            ])
+          : streamOf(['0:"Here are his projects."']),
+      );
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    seedExpandedSession();
+    wrapper = mount(Chat);
+    await flushPromises();
+    await wrapper.find(".chat-fab").trigger("click");
+    await flushPromises();
+
+    await wrapper.find("textarea").setValue("Show me his projects");
+    await wrapper.find("textarea").trigger("keydown", { key: "Enter", shiftKey: false });
+    await flushPromises();
+
+    expect(wrapper.find(".action-chip").exists()).toBe(true);
+    expect(wrapper.text()).toContain("→ projects");
+    expect(wrapper.text()).toContain("Here are his projects.");
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0].continuation).toBe(false);
+    expect(bodies[1].continuation).toBe(true);
+    const undo = wrapper.find(".action-chip-undo");
+    if (undo.exists()) await undo.trigger("click");
+  });
+
+  it("renders a discovery card and opens the terminal on tap", async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        streamOf([
+          '9:{"toolCallId":"t2","toolName":"suggest_discovery","args":{"feature":"terminal"}}',
+        ]),
+      )
+      .mockResolvedValue(streamOf(['0:"Tap Open it when ready."']));
+    vi.stubGlobal("fetch", mockFetch);
+    const terminalEvents: string[] = [];
+    const listener = () => terminalEvents.push("openTerminal");
+    window.addEventListener("openTerminal", listener);
+
+    seedExpandedSession();
+    wrapper = mount(Chat);
+    await flushPromises();
+    await wrapper.find(".chat-fab").trigger("click");
+    await flushPromises();
+
+    await wrapper.find("textarea").setValue("Show me something hidden");
+    await wrapper.find("textarea").trigger("keydown", { key: "Enter", shiftKey: false });
+    await flushPromises();
+
+    expect(wrapper.find(".discovery-card").exists()).toBe(true);
+    expect(wrapper.text()).toContain("Psst, this site has a terminal");
+
+    await wrapper.find(".discovery-do").trigger("click");
+    await flushPromises();
+    expect(terminalEvents).toEqual(["openTerminal"]);
+    window.removeEventListener("openTerminal", listener);
+  });
+
+  it("never executes an off-registry tool call", async () => {
+    const evilCall =
+      '9:{"toolCallId":"t3","toolName":"navigate","args":{"page":"https://evil.example"}}';
+    const mockFetch = vi.fn().mockResolvedValue(streamOf([evilCall]));
+    vi.stubGlobal("fetch", mockFetch);
+
+    seedExpandedSession();
+    wrapper = mount(Chat);
+    await flushPromises();
+    await wrapper.find(".chat-fab").trigger("click");
+    await flushPromises();
+
+    await wrapper.find("textarea").setValue("Go somewhere");
+    await wrapper.find("textarea").trigger("keydown", { key: "Enter", shiftKey: false });
+    await flushPromises();
+
+    expect(wrapper.find(".action-chip").exists()).toBe(false);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("executes highlight and open_terminal tool calls", async () => {
+    const target = document.createElement("section");
+    target.setAttribute("data-advocado", "company-strip");
+    target.scrollIntoView = vi.fn();
+    document.body.appendChild(target);
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        streamOf([
+          '9:{"toolCallId":"t4","toolName":"highlight","args":{"target":"company-strip"}}',
+          '9:{"toolCallId":"t5","toolName":"open_terminal","args":{"command":"help"}}',
+        ]),
+      )
+      .mockResolvedValue(streamOf(['0:"Done."']));
+    vi.stubGlobal("fetch", mockFetch);
+    const terminalEvents: string[] = [];
+    const listener = () => terminalEvents.push("openTerminal");
+    window.addEventListener("openTerminal", listener);
+
+    seedExpandedSession();
+    wrapper = mount(Chat);
+    await flushPromises();
+    await wrapper.find(".chat-fab").trigger("click");
+    await flushPromises();
+
+    await wrapper.find("textarea").setValue("Show me where he worked and open the terminal");
+    await wrapper.find("textarea").trigger("keydown", { key: "Enter", shiftKey: false });
+    await flushPromises();
+    await new Promise(r => setTimeout(r, 450));
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("◎ Highlighted where steve has contributed");
+    expect(wrapper.text()).toContain("> _ Terminal opened");
+    expect(terminalEvents).toEqual(["openTerminal"]);
+    window.removeEventListener("openTerminal", listener);
+    target.remove();
+  });
+
+  it("dismisses a discovery card without acting", async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        streamOf([
+          '9:{"toolCallId":"t6","toolName":"suggest_discovery","args":{"feature":"glitch"}}',
+        ]),
+      )
+      .mockResolvedValue(streamOf(['0:"No worries."']));
+    vi.stubGlobal("fetch", mockFetch);
+
+    seedExpandedSession();
+    wrapper = mount(Chat);
+    await flushPromises();
+    await wrapper.find(".chat-fab").trigger("click");
+    await flushPromises();
+
+    await wrapper.find("textarea").setValue("Anything hidden?");
+    await wrapper.find("textarea").trigger("keydown", { key: "Enter", shiftKey: false });
+    await flushPromises();
+    expect(wrapper.find(".discovery-card").exists()).toBe(true);
+
+    await wrapper.find(".discovery-dismiss").trigger("click");
+    await flushPromises();
+    expect(wrapper.find(".discovery-card").exists()).toBe(false);
+  });
+
+  it("shows one discovery nudge after browsing, dismissible for the session", async () => {
+    vi.useFakeTimers();
+    try {
+      wrapper = mount(Chat);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(wrapper.find(".advocado-nudge").exists()).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(51000);
+      expect(wrapper.find(".advocado-nudge").exists()).toBe(true);
+      expect(wrapper.text()).toContain("Psst, this site has a terminal");
+
+      await wrapper.find(".advocado-nudge .discovery-dismiss").trigger("click");
+      expect(wrapper.find(".advocado-nudge").exists()).toBe(false);
+      expect(sessionStorage.getItem("advocadoNudgeDone")).toBe("true");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

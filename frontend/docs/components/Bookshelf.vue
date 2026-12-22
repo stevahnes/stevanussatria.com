@@ -147,7 +147,7 @@ function statusLabel(status: MediaItem["status"]) {
 </script>
 
 <template>
-  <section class="bookshelf" :style="cssVars">
+  <section class="bookshelf" data-advocado="bookshelf" :style="cssVars">
     <header class="bookshelf-header">
       <p class="eyebrow">Steve's Library</p>
       <h2 class="title">Bookshelf</h2>
