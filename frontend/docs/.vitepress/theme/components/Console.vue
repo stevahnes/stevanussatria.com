@@ -310,6 +310,7 @@ const COMMANDS: Record<
       "  help                      — Show this message",
       "  theme [light|dark]        — Toggle or set site theme",
       "  glitch                    — 👾 Unleash chaos (type again to stop)",
+      "  mint                      — 🌿 Mint rescue protocol",
       "  ────────────────────────────────────────────────────────",
       "  SoundCloud:  play · pause · next · prev",
       "  Shaders:     aurora · velodrome · keys · signal · topology",
@@ -481,6 +482,21 @@ const COMMANDS: Record<
       isDark.value = !isDark.value;
       return [`> Switched to ${isDark.value ? "dark" : "light"} mode.`];
     },
+  },
+
+  mint: {
+    description: "🌿 Mint rescue protocol",
+    fn: () => [
+      "  🌿 MINT RESCUE PROTOCOL",
+      "  ───────────────────────",
+      "  1. Brightest spot available; rotate a quarter turn every few days.",
+      "  2. Prune leggy stems by half; remove brown leaves. It regrows.",
+      "  3. Water deeply, then keep moist, not soggy. Check before watering.",
+      "  4. Pinch tips weekly and harvest often for bushy growth.",
+      "  5. Own pot always. Mint spreads like it pays rent.",
+      "  Bonus: matte white board angled behind it bounces light back.",
+      "  Status: hard to kill. Proceed with confidence.",
+    ],
   },
 
   glitch: {

@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
-import jsPDF from "jspdf";
+import type jsPDF from "jspdf";
 import { Resume } from "./resume_builder/models";
-import { Cursor } from "./resume_builder/class";
-import { parseResumeMarkdown } from "./resume_builder/mapper";
-import { OnePageStandard } from "./resume_builder/templates/one-page-standard/constants";
-import { generateOnePageStandardPDF } from "./resume_builder/templates/one-page-standard/logic";
 import { useData } from "vitepress";
 
 // --- Enhanced Types ---
@@ -22,7 +18,7 @@ interface HTMLTagProcessor {
 // --- Constants ---
 const DEFAULT_FILENAME = "Stevanus SATRIA.pdf";
 const DEFAULT_BUTTON_TEXT = "Download Resume";
-const HYDRATION_DELAY = 100;
+const URL_REVOKE_DELAY = 1000;
 
 const PDF_CONFIG = {
   orientation: "portrait" as const,
@@ -39,7 +35,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 // --- State ---
 const isClient = ref(false);
-const isReady = ref(false);
+const isGenerating = ref(false);
 const resumeMarkdown = ref<string>("");
 
 // --- Theme ---
@@ -66,12 +62,16 @@ const buttonStyle = computed(() => ({
   transition: "background 0.25s, border-color 0.25s, box-shadow 0.25s, transform 0.15s",
   textDecoration: "none",
   margin: "4px",
+  minWidth: "180px",
+  height: "42px",
+  boxSizing: "border-box" as const,
+  lineHeight: "20px",
 }));
 
 const loadingButtonStyle = computed(() => ({
   ...buttonStyle.value,
   cursor: "wait",
-  opacity: "0.6",
+  opacity: "0.75",
 }));
 
 // --- HTML to Markdown Processing ---
@@ -151,17 +151,6 @@ const extractResumeContent = (): void => {
   const fixedElements = contentClone.querySelectorAll('[class*="fixed"], [style*="fixed"]');
   fixedElements.forEach(element => element.remove());
 
-  // Remove any elements that contain "Advocado" to avoid chat content
-  const advocadoElements = contentClone.querySelectorAll("*");
-  advocadoElements.forEach(element => {
-    if (
-      element.textContent?.includes("Chat with Advocado") ||
-      element.textContent?.includes("Advocado")
-    ) {
-      element.remove();
-    }
-  });
-
   resumeMarkdown.value = getMarkdownFromHTML(contentClone);
 };
 
@@ -184,7 +173,7 @@ const openPDFInNewTab = (doc: jsPDF): void => {
   document.body.removeChild(link);
 
   // Clean up the URL object after a delay
-  setTimeout(() => URL.revokeObjectURL(pdfUrl), HYDRATION_DELAY);
+  setTimeout(() => URL.revokeObjectURL(pdfUrl), URL_REVOKE_DELAY);
 };
 
 const savePDFDirectly = (doc: jsPDF): void => {
@@ -192,60 +181,95 @@ const savePDFDirectly = (doc: jsPDF): void => {
 };
 
 // --- Main Functions ---
-const generatePDF = (): jsPDF => {
-  const resume: Resume = parseResumeMarkdown(resumeMarkdown.value);
-  const doc = new jsPDF(PDF_CONFIG);
-  const cursor = new Cursor(0, 0, OnePageStandard.HEADER_FONT_SIZE);
+// jsPDF (~336KB) and the builder load lazily so the button renders and
+// hydrates immediately; preload on idle/hover/focus, cache the promise.
+let pdfModulesPromise: Promise<{
+  jsPDF: typeof import("jspdf").default;
+  Cursor: typeof import("./resume_builder/class").Cursor;
+  parseResumeMarkdown: typeof import("./resume_builder/mapper").parseResumeMarkdown;
+  OnePageStandard: typeof import("./resume_builder/templates/one-page-standard/constants").OnePageStandard;
+  generateOnePageStandardPDF: typeof import("./resume_builder/templates/one-page-standard/logic").generateOnePageStandardPDF;
+}> | null = null;
 
-  generateOnePageStandardPDF(resume, doc, cursor);
-  return doc;
+const loadPdfModules = () => {
+  pdfModulesPromise ??= Promise.all([
+    import("jspdf"),
+    import("./resume_builder/class"),
+    import("./resume_builder/mapper"),
+    import("./resume_builder/templates/one-page-standard/constants"),
+    import("./resume_builder/templates/one-page-standard/logic"),
+  ]).then(([jspdf, cursor, mapper, constants, logic]) => ({
+    jsPDF: jspdf.default,
+    Cursor: cursor.Cursor,
+    parseResumeMarkdown: mapper.parseResumeMarkdown,
+    OnePageStandard: constants.OnePageStandard,
+    generateOnePageStandardPDF: logic.generateOnePageStandardPDF,
+  }));
+  return pdfModulesPromise;
 };
 
-const downloadResume = (): void => {
-  if (!isClient.value || !resumeMarkdown.value) {
+const preload = (): void => {
+  void loadPdfModules().catch(() => {
+    pdfModulesPromise = null;
+  });
+};
+
+const downloadResume = async (): Promise<void> => {
+  if (isGenerating.value) return;
+  isGenerating.value = true;
+  try {
+    if (!resumeMarkdown.value) extractResumeContent();
     if (!resumeMarkdown.value) {
       console.error("Resume markdown content not found");
+      return;
     }
-    return;
-  }
-
-  try {
-    const doc = generatePDF();
-
+    const { jsPDF, Cursor, parseResumeMarkdown, OnePageStandard, generateOnePageStandardPDF } =
+      await loadPdfModules();
+    const resume: Resume = parseResumeMarkdown(resumeMarkdown.value);
+    const doc = new jsPDF(PDF_CONFIG);
+    const cursor = new Cursor(0, 0, OnePageStandard.HEADER_FONT_SIZE);
+    generateOnePageStandardPDF(resume, doc, cursor);
     if (props.openInNewTab) {
       openPDFInNewTab(doc);
     } else {
       savePDFDirectly(doc);
     }
   } catch (error) {
+    pdfModulesPromise = null;
     console.error("Error generating PDF:", error);
+  } finally {
+    isGenerating.value = false;
   }
 };
 
 // --- Lifecycle ---
 onMounted(() => {
   isClient.value = true;
-
-  // Small delay to ensure proper hydration
-  setTimeout(() => {
-    isReady.value = true;
-    extractResumeContent();
-  }, HYDRATION_DELAY);
+  extractResumeContent();
+  const idle = window.requestIdleCallback?.bind(window);
+  if (idle) idle(preload);
+  else setTimeout(preload, 300);
 });
 </script>
 
 <template>
   <button
-    v-if="isReady"
     data-download-resume
-    :style="buttonStyle"
+    type="button"
+    :style="isGenerating ? loadingButtonStyle : buttonStyle"
+    :aria-busy="isGenerating"
     @click="downloadResume"
-    @mouseenter="e => ((e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)')"
+    @mouseenter="
+      e => {
+        preload();
+        (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
+      }
+    "
+    @focus="preload"
     @mouseleave="e => ((e.currentTarget as HTMLElement).style.transform = 'translateY(0)')"
   >
-    {{ props.buttonText }}
+    {{ isGenerating ? "Preparing..." : props.buttonText }}
   </button>
-  <button v-else :style="loadingButtonStyle">Loading...</button>
 </template>
 
 <style scoped>

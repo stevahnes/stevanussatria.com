@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import {
+  SEASONAL_SHADERS,
+  isSeasonalShaderId,
+  seasonalShaderForDate,
+  type SeasonalShaderId,
+} from "./seasonal-shaders";
 
 // ─────────────────────────────────────────────
 //  Shader catalogue
@@ -33,7 +39,10 @@ const SHADERS = [
   },
 ] as const;
 
-type ShaderId = (typeof SHADERS)[number]["id"];
+type PickerShaderId = (typeof SHADERS)[number]["id"];
+// Seasonal shaders are hidden: date-triggered only, never in the picker,
+// the terminal shader command, glitch cycle or switchShader events.
+type ShaderId = PickerShaderId | SeasonalShaderId;
 
 // ─────────────────────────────────────────────
 //  Shared vertex shader (full-screen quad)
@@ -507,12 +516,263 @@ const FRAG_TOPOLOGY = `
   }
 `;
 
+// ─────────────────────────────────────────────
+//  Hidden seasonal shaders (date-triggered only,
+//  never in the picker): snowfall, fireworks,
+//  Easter eggs/crosses, CNY coin rain.
+//  Same guards, palette discipline and 30fps cap
+//  as the picker shaders; bounded loops only.
+// ─────────────────────────────────────────────
+
+const FRAG_SNOW = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
+  precision mediump float;
+#endif
+  uniform vec2 u_resolution;
+  uniform float u_time;
+  uniform vec3 u_bgColor;
+  uniform vec2 u_centerA;
+  uniform vec2 u_centerB;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float flakeLayer(vec2 ua,float scale,float speed,float seed){
+    vec2 g=vec2(ua.x*scale,ua.y*scale+u_time*speed);
+    vec2 id=floor(g);
+    vec2 f=fract(g)-.5;
+    float h=hash(id+seed);
+    vec2 centre=vec2(h-.5,hash(id+seed+7.)-.5)*.55;
+    centre.x+=sin(u_time*.7+h*6.2831)*.08;
+    vec2 d=f-centre;
+    float r=.035+.05*h;
+    float disc=smoothstep(r,r*.35,length(d));
+    float cross=smoothstep(.012,.0,min(abs(d.x),abs(d.y)))*smoothstep(r*2.2,0.,length(d));
+    return clamp(disc*.85+cross*.5,0.,1.)*step(.25,h);
+  }
+  void main(){
+    vec2 uv=gl_FragCoord.xy/u_resolution;
+    float aspect=u_resolution.x/u_resolution.y;
+    vec2 ua=vec2(uv.x*aspect,uv.y);
+    float isStacked=smoothstep(960.,860.,u_resolution.x);
+    float guard=mix(smoothstep(.15,.45,uv.x),smoothstep(.5,.8,uv.y),isStacked);
+    float snow=flakeLayer(ua,7.,.055,1.)*.55+flakeLayer(ua,12.,.09,19.)*.75+flakeLayer(ua,20.,.14,43.);
+    snow=clamp(snow,0.,1.);
+    float bgLuma=dot(u_bgColor,vec3(.299,.587,.114));
+    float lm=step(.5,bgLuma);
+    vec3 flake=mix(vec3(.85,.93,1.),vec3(.35,.55,.85),lm);
+    vec3 glow=mix(vec3(.10,.25,.55),vec3(.55,.72,.95),lm);
+    vec3 color=u_bgColor+glow*.10*guard;
+    color=mix(color,flake,snow*mix(.75,.55,lm)*(.35+.65*guard));
+    float vignette=1.-smoothstep(.45,.95,distance(uv,vec2(.5,.5))*1.25);
+    color*=mix(.86,1.,vignette);
+    color+=(hash(gl_FragCoord.xy)-.5)/255.;
+    gl_FragColor=vec4(color,1.);
+  }
+`;
+
+const FRAG_FIREWORKS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
+  precision mediump float;
+#endif
+  uniform vec2 u_resolution;
+  uniform float u_time;
+  uniform vec3 u_bgColor;
+  uniform vec2 u_centerA;
+  uniform vec2 u_centerB;
+  float hash(float n){return fract(sin(n)*43758.5453);}
+  vec3 palette(float h){
+    if(h<.25)return vec3(1.,.45,.25);
+    if(h<.5)return vec3(.15,.85,.75);
+    if(h<.75)return vec3(.45,.65,1.);
+    return vec3(1.,.75,.25);
+  }
+  void main(){
+    vec2 uv=gl_FragCoord.xy/u_resolution;
+    float aspect=u_resolution.x/u_resolution.y;
+    vec2 ua=vec2(uv.x*aspect,uv.y);
+    float isStacked=smoothstep(960.,860.,u_resolution.x);
+    float guard=mix(smoothstep(.15,.45,uv.x),smoothstep(.5,.8,uv.y),isStacked);
+    float bgLuma=dot(u_bgColor,vec3(.299,.587,.114));
+    float lm=step(.5,bgLuma);
+    vec3 color=u_bgColor+mix(vec3(.04,.05,.16),vec3(.75,.82,1.),lm)*.10*guard;
+    for(int i=0;i<6;i++){
+      float fi=float(i);
+      float cycle=2.6+hash(fi*3.7)*1.4;
+      float phase=fract(u_time/cycle+hash(fi*9.1));
+      float burst=floor(u_time/cycle+hash(fi*9.1));
+      float seed=fi*37.+burst*17.;
+      vec2 centre=vec2(.18+.68*hash(seed),.38+.48*hash(seed+3.));
+      centre.x*=aspect;
+      vec2 d=ua-centre;
+      d.y+=phase*phase*.10;
+      float dist=length(d);
+      float angle=atan(d.y,d.x);
+      float radius=.06+phase*.34;
+      float ring=exp(-pow((dist-radius)*22.,2.));
+      float sparks=pow(abs(sin(angle*14.+seed)),18.);
+      float trail=exp(-pow((dist-radius*.82)*16.,2.))*.35;
+      float fade=(1.-phase)*(1.-phase)*smoothstep(0.,.06,phase);
+      vec3 c=palette(hash(seed+5.));
+      color+=c*(ring*sparks+trail*sparks)*fade*mix(.85,.45,lm)*(.35+.65*guard);
+      color+=c*exp(-dist*18.)*fade*.25*guard;
+    }
+    float vignette=1.-smoothstep(.45,.95,distance(uv,vec2(.5,.5))*1.25);
+    color*=mix(.86,1.,vignette);
+    color+=(hash(gl_FragCoord.x+gl_FragCoord.y*57.)-.5)/255.;
+    gl_FragColor=vec4(color,1.);
+  }
+`;
+
+const FRAG_EASTER = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
+  precision mediump float;
+#endif
+  uniform vec2 u_resolution;
+  uniform float u_time;
+  uniform vec3 u_bgColor;
+  uniform vec2 u_centerA;
+  uniform vec2 u_centerB;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float box(vec2 p,vec2 b){
+    vec2 d=abs(p)-b;
+    return length(max(d,0.))+min(max(d.x,d.y),0.);
+  }
+  vec3 pastel(float h){
+    if(h<.25)return vec3(.98,.72,.82);
+    if(h<.5)return vec3(.62,.86,.98);
+    if(h<.75)return vec3(.72,.94,.78);
+    return vec3(.99,.88,.58);
+  }
+  void main(){
+    vec2 uv=gl_FragCoord.xy/u_resolution;
+    float aspect=u_resolution.x/u_resolution.y;
+    vec2 ua=vec2(uv.x*aspect,uv.y);
+    float isStacked=smoothstep(960.,860.,u_resolution.x);
+    float guard=mix(smoothstep(.15,.45,uv.x),smoothstep(.5,.8,uv.y),isStacked);
+    float bgLuma=dot(u_bgColor,vec3(.299,.587,.114));
+    float lm=step(.5,bgLuma);
+    vec3 color=u_bgColor+mix(vec3(.10,.08,.22),vec3(.92,.88,1.),lm)*.08*guard;
+    for(int layer=0;layer<2;layer++){
+      float fl=float(layer);
+      float scale=mix(6.,9.,fl);
+      vec2 g=vec2(ua.x*scale,ua.y*scale+u_time*mix(.045,.07,fl));
+      vec2 id=floor(g);
+      vec2 f=fract(g)-.5;
+      float h=hash(id+fl*31.);
+      if(h>.22){
+        vec2 centre=vec2(h-.5,hash(id+13.)-.5)*.5;
+        vec2 d=f-centre;
+        float sway=sin(u_time*.6+h*6.2831)*.03;
+        d.x+=sway;
+        float shape;
+        vec3 c;
+        if(h<.58){
+          // Egg: tapered ellipse with a soft stripe.
+          vec2 e=d; e.x*=1.25; e.y*=1.-.18*smoothstep(0.,.18,d.y);
+          shape=smoothstep(.16,.145,length(e));
+          c=pastel(hash(id+7.));
+          float stripe=smoothstep(.035,.015,abs(d.y+.02));
+          c=mix(c,vec3(1.),stripe*.55);
+        }else{
+          // Cross: gentle gold, same falling rhythm as the eggs.
+          float vertical=box(d,vec2(.035,.16));
+          float horizontal=box(d-vec2(0.,.045),vec2(.11,.035));
+          shape=smoothstep(.012,-.012,min(vertical,horizontal));
+          c=mix(vec3(.98,.78,.35),vec3(.85,.58,.12),lm);
+        }
+        float alpha=shape*mix(.55,.42,lm)*(.30+.70*guard)*mix(.75,1.,fl);
+        color=mix(color,c,clamp(alpha,0.,1.));
+      }
+    }
+    float vignette=1.-smoothstep(.45,.95,distance(uv,vec2(.5,.5))*1.25);
+    color*=mix(.88,1.,vignette);
+    color+=(hash(gl_FragCoord.xy)-.5)/255.;
+    gl_FragColor=vec4(color,1.);
+  }
+`;
+
+const FRAG_COINS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
+  precision mediump float;
+#endif
+  uniform vec2 u_resolution;
+  uniform float u_time;
+  uniform vec3 u_bgColor;
+  uniform vec2 u_centerA;
+  uniform vec2 u_centerB;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float box(vec2 p,vec2 b){
+    vec2 d=abs(p)-b;
+    return length(max(d,0.))+min(max(d.x,d.y),0.);
+  }
+  void main(){
+    vec2 uv=gl_FragCoord.xy/u_resolution;
+    float aspect=u_resolution.x/u_resolution.y;
+    vec2 ua=vec2(uv.x*aspect,uv.y);
+    float isStacked=smoothstep(960.,860.,u_resolution.x);
+    float guard=mix(smoothstep(.15,.45,uv.x),smoothstep(.5,.8,uv.y),isStacked);
+    float bgLuma=dot(u_bgColor,vec3(.299,.587,.114));
+    float lm=step(.5,bgLuma);
+    vec3 color=u_bgColor+mix(vec3(.22,.03,.03),vec3(1.,.86,.78),lm)*.09*guard;
+    for(int layer=0;layer<2;layer++){
+      float fl=float(layer);
+      float scale=mix(6.5,9.5,fl);
+      vec2 g=vec2(ua.x*scale,ua.y*scale+u_time*mix(.075,.11,fl));
+      vec2 id=floor(g);
+      vec2 f=fract(g)-.5;
+      float h=hash(id+fl*47.);
+      if(h>.20){
+        vec2 centre=vec2(h-.5,hash(id+11.)-.5)*.5;
+        vec2 d=f-centre;
+        d.x+=sin(u_time*.8+h*6.2831)*.035;
+        float shape;
+        vec3 c;
+        if(h<.72){
+          // Gold cash coin: ring with a square hole, spinning via x squash.
+          vec2 q=d;
+          q.x/=max(.35,abs(cos(u_time*1.6+h*6.2831)));
+          float r=length(q);
+          float disc=smoothstep(.15,.135,r);
+          float hole=smoothstep(.012,-.012,box(q,vec2(.045)));
+          float rim=smoothstep(.018,.0,abs(r-.115));
+          shape=disc*(1.-hole);
+          c=mix(vec3(.98,.72,.16),vec3(.88,.58,.05),lm);
+          c=mix(c,vec3(1.,.90,.45),rim*.7);
+        }else{
+          // Red envelope with a gold seal.
+          float env=smoothstep(.012,-.012,box(d,vec2(.11,.16)));
+          float seal=smoothstep(.055,.045,length(d-vec2(0.,.02)));
+          shape=env;
+          c=mix(vec3(.82,.08,.10),vec3(.72,.05,.08),lm);
+          c=mix(c,vec3(.98,.76,.20),seal*.9);
+        }
+        float alpha=shape*mix(.62,.50,lm)*(.30+.70*guard)*mix(.75,1.,fl);
+        color=mix(color,c,clamp(alpha,0.,1.));
+      }
+    }
+    float vignette=1.-smoothstep(.45,.95,distance(uv,vec2(.5,.5))*1.25);
+    color*=mix(.88,1.,vignette);
+    color+=(hash(gl_FragCoord.xy)-.5)/255.;
+    gl_FragColor=vec4(color,1.);
+  }
+`;
+
 const FRAG_MAP: Record<ShaderId, string> = {
   aurora: FRAG_AURORA,
   velodrome: FRAG_VELODROME,
   keys: FRAG_KEYS,
   signal: FRAG_SIGNAL,
   topology: FRAG_TOPOLOGY,
+  snow: FRAG_SNOW,
+  fireworks: FRAG_FIREWORKS,
+  easter: FRAG_EASTER,
+  coins: FRAG_COINS,
 };
 
 // ─────────────────────────────────────────────
@@ -536,8 +796,13 @@ let probePending = false;
 // sessionStorage survives Vue-router pushes but is cleared on a true reload —
 // exactly the behaviour we want (random on refresh, stable while browsing).
 function pickInitialShader(): ShaderId {
-  const stored = sessionStorage.getItem("activeShader") as ShaderId | null;
-  if (stored && stored in FRAG_MAP) return stored;
+  // Seasonal windows always win first on load, ahead of any stored or
+  // random picker shader. A visitor can still pick another shader for
+  // the session; the next hard load in the window starts seasonal again.
+  const seasonal = seasonalShaderForDate(new Date());
+  if (seasonal) return seasonal;
+  const stored = sessionStorage.getItem("activeShader") as PickerShaderId | null;
+  if (stored && SHADERS.some(shader => shader.id === stored)) return stored;
   const ids = SHADERS.map(s => s.id);
   const picked = ids[Math.floor(Math.random() * ids.length)];
   sessionStorage.setItem("activeShader", picked);
@@ -643,8 +908,16 @@ function switchShader(id: ShaderId) {
   // Every shader gets a fresh chance; Signal's first frame is probed.
   shaderBroken.value = false;
   probePending = id === "signal";
-  sessionStorage.setItem("activeShader", id);
+  // Only picker choices persist; a seasonal shader must not stick in
+  // sessionStorage past its window or overwrite the visitor's choice.
+  if (!isSeasonalShaderId(id)) sessionStorage.setItem("activeShader", id);
 }
+
+const activeShaderMeta = computed(
+  () =>
+    SHADERS.find(shader => shader.id === activeShader.value) ??
+    SEASONAL_SHADERS[activeShader.value as SeasonalShaderId],
+);
 
 watch(activeShader, id => switchShader(id));
 
@@ -815,8 +1088,9 @@ onMounted(() => {
   }
 
   shaderSwitchHandler = (e: Event) => {
-    const id = (e as CustomEvent<{ id: ShaderId }>).detail.id;
-    switchShader(id);
+    const id = (e as CustomEvent<{ id: string }>).detail.id;
+    // External switches (terminal, glitch) may only select picker shaders.
+    if (SHADERS.some(shader => shader.id === id)) switchShader(id as PickerShaderId);
   };
   window.addEventListener("switchShader", shaderSwitchHandler);
 });
@@ -848,11 +1122,11 @@ onUnmounted(() => {
       <!-- Toggle button -->
       <button
         class="picker-toggle"
-        :title="`Current: ${SHADERS.find(s => s.id === activeShader)?.label}`"
+        :title="`Current: ${activeShaderMeta.label}`"
         aria-label="Switch background"
         @click="showPicker = !showPicker"
       >
-        <span class="toggle-icon">{{ SHADERS.find(s => s.id === activeShader)?.icon }}</span>
+        <span class="toggle-icon">{{ activeShaderMeta.icon }}</span>
         <span class="toggle-chevron" :class="{ rotated: showPicker }">›</span>
       </button>
 

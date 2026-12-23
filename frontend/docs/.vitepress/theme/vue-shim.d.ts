@@ -4,3 +4,8 @@ declare module "*.vue" {
   const component: DefineComponent<{}, {}, any>;
   export default component;
 }
+
+declare module "*.vue?raw" {
+  const source: string;
+  export default source;
+}

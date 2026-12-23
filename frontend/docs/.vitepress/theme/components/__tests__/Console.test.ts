@@ -508,6 +508,21 @@ describe("Console", () => {
     dispatchSpy.mockRestore();
   });
 
+  it("mint command outputs the rescue protocol", async () => {
+    wrapper = mount(Console);
+    await openConsole();
+    await runCommand(wrapper, "mint");
+    expect(wrapper.text()).toContain("MINT RESCUE PROTOCOL");
+    expect(wrapper.text()).toContain("hard to kill");
+  });
+
+  it("shader command cannot select a hidden seasonal shader", async () => {
+    wrapper = mount(Console);
+    await openConsole();
+    await runCommand(wrapper, "shader snow");
+    expect(wrapper.text()).toContain('unknown shader "snow"');
+  });
+
   it("shader command shows error for unknown shader", async () => {
     wrapper = mount(Console);
     await openConsole();
