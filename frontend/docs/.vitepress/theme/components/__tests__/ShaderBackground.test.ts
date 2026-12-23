@@ -145,7 +145,28 @@ describe("ShaderBackground", () => {
     await openPicker(wrapper);
     const labels = wrapper.findAll(".option-label").map(el => el.text().toLowerCase());
     expect(labels).toHaveLength(5);
-    for (const hidden of ["snow", "snowfall", "fireworks", "easter", "coins", "prosperity"]) {
+    for (const hidden of [
+      "snow",
+      "snowfall",
+      "fireworks",
+      "easter",
+      "coins",
+      "prosperity",
+      "eid",
+      "deepavali",
+      "vesak",
+      "nyepi",
+      "national day",
+      "merdeka",
+      "independence day",
+      "mid-autumn",
+      "dragon boat",
+      "qingming",
+      "kartini",
+      "valentine",
+      "halloween",
+      "thanksgiving",
+    ]) {
       expect(labels.some(l => l.includes(hidden))).toBe(false);
     }
   });
@@ -156,6 +177,12 @@ describe("ShaderBackground", () => {
     [new Date(2026, 7, 31, 12), "Fireworks"],
     [new Date(2026, 3, 5, 12), "Easter"],
     [new Date(2027, 1, 6, 12), "Prosperity"],
+    [new Date(2027, 2, 10, 12), "Eid"],
+    [new Date(2027, 2, 8, 12), "Nyepi"],
+    [new Date(2027, 7, 9, 12), "National Day"],
+    [new Date(2027, 7, 17, 12), "Merdeka"],
+    [new Date(2027, 8, 15, 12), "Mid-Autumn"],
+    [new Date(2027, 9, 31, 12), "Halloween"],
   ])("seasonal shader wins first on %s and stays out of the picker", async (date, label) => {
     vi.setSystemTime(date);
     sessionStorage.setItem("activeShader", "velodrome");
@@ -176,6 +203,8 @@ describe("ShaderBackground", () => {
     await wrapper.vm.$nextTick();
     const before = wrapper.find(".picker-toggle").attributes("title");
     window.dispatchEvent(new CustomEvent("switchShader", { detail: { id: "snow" } }));
+    window.dispatchEvent(new CustomEvent("switchShader", { detail: { id: "nyepi" } }));
+    window.dispatchEvent(new CustomEvent("switchShader", { detail: { id: "eid" } }));
     await wrapper.vm.$nextTick();
     expect(wrapper.find(".picker-toggle").attributes("title")).toBe(before);
   });

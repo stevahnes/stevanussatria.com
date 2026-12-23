@@ -519,7 +519,8 @@ const FRAG_TOPOLOGY = `
 // ─────────────────────────────────────────────
 //  Hidden seasonal shaders (date-triggered only,
 //  never in the picker): snowfall, fireworks,
-//  Easter eggs/crosses, CNY coin rain.
+//  Easter eggs/crosses, CNY coin rain, plus the
+//  SG/CN/US/ID set in seasonal-shaders.ts.
 //  Same guards, palette discipline and 30fps cap
 //  as the picker shaders; bounded loops only.
 // ─────────────────────────────────────────────
@@ -763,6 +764,301 @@ const FRAG_COINS = `
   }
 `;
 
+// Parametric seasonal shader for the wider SG/CN/US/ID set: one bounded
+// particle system, shape/palette/motion selected per occasion, so each
+// new holiday is a config row rather than another copy-pasted fragment.
+// Modes: 0 heart, 1 batik flower, 2 confetti, 3 ribbon, 4 star,
+// 5 leaf, 6 crescent+lantern, 7 diya, 8 lotus lantern, 9 still
+// starfield (Nyepi), 10 moon+lantern, 11 ripples, 12 spring rain,
+// 13 pumpkin. Same guard/vignette/dither discipline as above; the
+// component's 30fps cap, visibility pause and reduced-motion static
+// frame apply unchanged.
+function seasonalFrag(mode: number, a: string, b: string, c: string, speed: number, rise: number) {
+  return `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+#else
+  precision mediump float;
+#endif
+  uniform vec2 u_resolution;
+  uniform float u_time;
+  uniform vec3 u_bgColor;
+  uniform vec2 u_centerA;
+  uniform vec2 u_centerB;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float box(vec2 p,vec2 b){
+    vec2 d=abs(p)-b;
+    return length(max(d,0.))+min(max(d.x,d.y),0.);
+  }
+  vec2 rot(vec2 p,float t){float s=sin(t);float c=cos(t);return mat2(c,-s,s,c)*p;}
+  float shape(vec2 d,float h){
+    int mode=${mode};
+    if(mode==0){ // heart
+      vec2 q=d*7.; q.y+=.25;
+      float t=q.x*q.x+q.y*q.y-1.;
+      float v=t*t*t-q.x*q.x*q.y*q.y*q.y;
+      return smoothstep(.08,-.08,v);
+    }
+    if(mode==1){ // batik flower: six petals
+      float r=length(d); float ang=atan(d.y,d.x);
+      float petal=.07+.075*pow(abs(cos(ang*3.)),1.5);
+      return smoothstep(.012,-.012,r-petal)*.9+smoothstep(.035,.025,r);
+    }
+    if(mode==2){ // confetti: tumbling rectangles
+      vec2 q=rot(d,u_time*1.8+h*6.2831);
+      return smoothstep(.01,-.01,box(q,vec2(.045,.085)));
+    }
+    if(mode==3){ // ribbon: long waving strip
+      vec2 q=rot(d,.5*sin(u_time+h*6.2831)+h*3.14);
+      float wave=.035*sin(q.y*28.+u_time*2.+h*6.2831);
+      return smoothstep(.012,-.012,box(vec2(q.x+wave,q.y),vec2(.035,.17)));
+    }
+    if(mode==4){ // star
+      float r=length(d); float ang=atan(d.y,d.x);
+      float star=.085+.065*pow(abs(cos(ang*2.5)),2.);
+      return smoothstep(.012,-.012,r-star);
+    }
+    if(mode==5){ // leaf: tapered ellipse with a vein
+      vec2 q=rot(d,h*6.2831+sin(u_time*.7+h*6.2831)*.5);
+      q.x*=1.9; q.y*=1.-.25*smoothstep(0.,.16,q.y);
+      float body=smoothstep(.155,.14,length(q));
+      float vein=smoothstep(.012,.004,abs(q.x))*body;
+      return clamp(body*.9+vein*.4,0.,1.);
+    }
+    if(mode==6){ // crescent, some cells lanterns
+      if(h<.62){
+        float disc=smoothstep(.15,.135,length(d));
+        float bite=smoothstep(.13,.115,length(d-vec2(.065,.035)));
+        return disc*(1.-bite);
+      }
+      float lamp=smoothstep(.012,-.012,box(d,vec2(.075,.11)));
+      float cap=smoothstep(.01,-.01,box(d-vec2(0.,.13),vec2(.045,.02)));
+      return max(lamp*.85,cap);
+    }
+    if(mode==7){ // diya: bowl plus flickering flame
+      float bowl=smoothstep(.012,-.012,box(d+vec2(0.,.05),vec2(.13,.045)))*smoothstep(.02,-.04,d.y+.02);
+      float flick=.85+.15*sin(u_time*7.+h*40.);
+      vec2 q=(d-vec2(0.,.055*flick))*vec2(2.6,1.4);
+      float flame=smoothstep(.11,.05,length(q));
+      return clamp(bowl+flame,0.,1.);
+    }
+    if(mode==8){ // lotus: three petals over a lantern glow
+      float glow=smoothstep(.2,.02,length(d))*.45;
+      float petals=0.;
+      for(int i=-1;i<=1;i++){
+        vec2 q=rot(d-vec2(float(i)*.075,-.02),float(i)*.65);
+        q.x*=2.2;
+        petals=max(petals,smoothstep(.14,.125,length(q)));
+      }
+      return clamp(petals+glow,0.,1.);
+    }
+    if(mode==10){ // lantern (moon added in main)
+      vec2 q=d; q.x*=1.25;
+      float body=smoothstep(.15,.135,length(q));
+      float ribs=smoothstep(.02,.0,abs(sin(atan(d.y,d.x)*6.)))*body*.35;
+      float cap=smoothstep(.01,-.01,box(d-vec2(0.,.145),vec2(.05,.02)));
+      return clamp(body*.9+ribs+cap,0.,1.);
+    }
+    if(mode==12){ // spring rain streak
+      vec2 q=rot(d,.28);
+      return smoothstep(.008,-.008,box(q,vec2(.008,.11)));
+    }
+    if(mode==13){ // pumpkin with grooves and stem
+      vec2 q=d; q.x*=.82;
+      float body=smoothstep(.16,.145,length(q));
+      float grooves=.75+.25*sin(atan(d.y,d.x)*7.);
+      float stem=smoothstep(.01,-.01,box(rot(d-vec2(.01,.16),.25),vec2(.025,.045)));
+      return clamp(body*grooves+stem,0.,1.);
+    }
+    return smoothstep(.1,.08,length(d));
+  }
+  void main(){
+    vec2 uv=gl_FragCoord.xy/u_resolution;
+    float aspect=u_resolution.x/u_resolution.y;
+    vec2 ua=vec2(uv.x*aspect,uv.y);
+    float isStacked=smoothstep(960.,860.,u_resolution.x);
+    float guard=mix(smoothstep(.15,.45,uv.x),smoothstep(.5,.8,uv.y),isStacked);
+    float bgLuma=dot(u_bgColor,vec3(.299,.587,.114));
+    float lm=step(.5,bgLuma);
+    vec3 colA=${a};
+    vec3 colB=${b};
+    vec3 colC=${c};
+    vec3 color=u_bgColor+mix(colA,vec3(1.),lm*.55)*.07*guard;
+    int mode=${mode};
+    if(mode==1){ // batik weave behind the flowers
+      vec2 w=ua*9.;
+      float weave=sin(w.x*3.14159)*sin(w.y*3.14159);
+      float diamond=smoothstep(.92,1.,abs(sin((ua.x+ua.y)*14.))*abs(sin((ua.x-ua.y)*14.)));
+      color+=mix(colA,colB,.5)*(weave*.015+diamond*.05)*guard*mix(1.,.6,lm);
+    }
+    if(mode==9){ // Nyepi: near-still starfield, nothing falls
+      vec2 g=ua*26.;
+      vec2 id=floor(g);
+      vec2 f=fract(g)-.5;
+      float h=hash(id);
+      vec2 centre=vec2(h-.5,hash(id+7.)-.5)*.6;
+      float twinkle=.75+.25*sin(u_time*.35+h*6.2831);
+      float star=smoothstep(.05,.01,length(f-centre))*step(.55,h)*twinkle;
+      color+=mix(vec3(.9,.94,1.),vec3(.35,.45,.75),lm)*star*.5*(.25+.75*guard);
+    }
+    if(mode==10){ // Mid-Autumn full moon, upper area away from text
+      vec2 moonC=vec2(mix(.82,.5,isStacked)*aspect,mix(.78,.88,isStacked));
+      float md=length(ua-moonC);
+      float moon=smoothstep(.115,.105,md);
+      float halo=exp(-md*7.)*.28;
+      color+=mix(vec3(1.,.9,.68),vec3(.92,.72,.35),lm)*(moon*.75+halo)*(.35+.65*guard);
+    }
+    if(mode==11){ // Dragon Boat ripples along the lower edge
+      for(int i=0;i<5;i++){
+        float fi=float(i);
+        vec2 centre=vec2((.12+.19*fi+ .05*sin(fi*7.))*aspect,.10+.05*hash(vec2(fi,3.)));
+        float phase=fract(u_time*.14+fi*.23);
+        float ring=exp(-pow((length(ua-centre)-phase*.22)*26.,2.))*(1.-phase);
+        color+=mix(colA,colB,fi/4.)*ring*.4*guard;
+      }
+    }
+    if(mode!=9){
+      for(int layer=0;layer<2;layer++){
+        float fl=float(layer);
+        float scale=mix(6.,9.,fl);
+        float dir=${rise.toFixed(1)};
+        vec2 g=vec2(ua.x*scale,ua.y*scale+dir*u_time*mix(${speed.toFixed(3)},${(speed * 1.5).toFixed(3)},fl));
+        vec2 id=floor(g);
+        vec2 f=fract(g)-.5;
+        float h=hash(id+fl*37.);
+        if(h>.24){
+          vec2 centre=vec2(h-.5,hash(id+11.)-.5)*.5;
+          vec2 d=f-centre;
+          d.x+=sin(u_time*.7+h*6.2831)*.03;
+          float s=shape(d,h);
+          vec3 c=h<.4?colA:(h<.72?colB:colC);
+          if(mode==7&&d.y>.0)c=colC; // diya flames read warm
+          float alpha=s*mix(.58,.46,lm)*(.30+.70*guard)*mix(.75,1.,fl);
+          color=mix(color,c,clamp(alpha,0.,1.));
+        }
+      }
+    }
+    float vignette=1.-smoothstep(.45,.95,distance(uv,vec2(.5,.5))*1.25);
+    color*=mix(.88,1.,vignette);
+    color+=(hash(gl_FragCoord.xy)-.5)/255.;
+    gl_FragColor=vec4(color,1.);
+  }
+`;
+}
+
+const FRAG_VALENTINE = seasonalFrag(
+  0,
+  "vec3(.92,.30,.42)",
+  "vec3(.98,.55,.65)",
+  "vec3(.85,.18,.32)",
+  0.05,
+  1,
+);
+const FRAG_KARTINI = seasonalFrag(
+  1,
+  "vec3(.55,.32,.16)",
+  "vec3(.85,.55,.25)",
+  "vec3(.96,.80,.55)",
+  0.035,
+  1,
+);
+const FRAG_SG_NATIONAL = seasonalFrag(
+  2,
+  "vec3(.85,.10,.16)",
+  "vec3(.98,.98,.98)",
+  "vec3(.95,.35,.38)",
+  0.09,
+  1,
+);
+const FRAG_ID_INDEPENDENCE = seasonalFrag(
+  3,
+  "vec3(.82,.08,.12)",
+  "vec3(.98,.98,.98)",
+  "vec3(.90,.25,.28)",
+  0.06,
+  1,
+);
+const FRAG_US_INDEPENDENCE = seasonalFrag(
+  4,
+  "vec3(.75,.12,.20)",
+  "vec3(.98,.98,.98)",
+  "vec3(.16,.25,.62)",
+  0.06,
+  1,
+);
+const FRAG_THANKSGIVING = seasonalFrag(
+  5,
+  "vec3(.85,.45,.14)",
+  "vec3(.72,.26,.10)",
+  "vec3(.92,.68,.22)",
+  0.055,
+  1,
+);
+const FRAG_EID = seasonalFrag(
+  6,
+  "vec3(.95,.78,.35)",
+  "vec3(.18,.62,.48)",
+  "vec3(.98,.88,.55)",
+  0.04,
+  -1,
+);
+const FRAG_DEEPAVALI = seasonalFrag(
+  7,
+  "vec3(.72,.38,.14)",
+  "vec3(.92,.55,.16)",
+  "vec3(1.,.82,.35)",
+  0.03,
+  -1,
+);
+const FRAG_VESAK = seasonalFrag(
+  8,
+  "vec3(.96,.62,.72)",
+  "vec3(.98,.82,.88)",
+  "vec3(1.,.78,.42)",
+  0.04,
+  -1,
+);
+const FRAG_NYEPI = seasonalFrag(
+  9,
+  "vec3(.20,.28,.55)",
+  "vec3(.35,.45,.75)",
+  "vec3(.9,.94,1.)",
+  0.0,
+  1,
+);
+const FRAG_MID_AUTUMN = seasonalFrag(
+  10,
+  "vec3(.92,.42,.20)",
+  "vec3(.98,.68,.28)",
+  "vec3(.85,.20,.22)",
+  0.045,
+  -1,
+);
+const FRAG_DRAGON_BOAT = seasonalFrag(
+  11,
+  "vec3(.16,.55,.42)",
+  "vec3(.25,.68,.55)",
+  "vec3(.55,.82,.62)",
+  0.05,
+  1,
+);
+const FRAG_QINGMING = seasonalFrag(
+  12,
+  "vec3(.45,.68,.52)",
+  "vec3(.62,.80,.66)",
+  "vec3(.35,.58,.45)",
+  0.14,
+  1,
+);
+const FRAG_HALLOWEEN = seasonalFrag(
+  13,
+  "vec3(.92,.48,.12)",
+  "vec3(.82,.36,.08)",
+  "vec3(.45,.62,.25)",
+  0.05,
+  1,
+);
+
 const FRAG_MAP: Record<ShaderId, string> = {
   aurora: FRAG_AURORA,
   velodrome: FRAG_VELODROME,
@@ -773,6 +1069,20 @@ const FRAG_MAP: Record<ShaderId, string> = {
   fireworks: FRAG_FIREWORKS,
   easter: FRAG_EASTER,
   coins: FRAG_COINS,
+  eid: FRAG_EID,
+  deepavali: FRAG_DEEPAVALI,
+  vesak: FRAG_VESAK,
+  nyepi: FRAG_NYEPI,
+  "sg-national": FRAG_SG_NATIONAL,
+  "id-independence": FRAG_ID_INDEPENDENCE,
+  "us-independence": FRAG_US_INDEPENDENCE,
+  "mid-autumn": FRAG_MID_AUTUMN,
+  "dragon-boat": FRAG_DRAGON_BOAT,
+  qingming: FRAG_QINGMING,
+  kartini: FRAG_KARTINI,
+  valentine: FRAG_VALENTINE,
+  halloween: FRAG_HALLOWEEN,
+  thanksgiving: FRAG_THANKSGIVING,
 };
 
 // ─────────────────────────────────────────────
