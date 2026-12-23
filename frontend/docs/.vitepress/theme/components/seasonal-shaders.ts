@@ -265,7 +265,8 @@ export function thanksgiving(year: number): Date {
 
 /**
  * Seasonal shader for a local date, or null outside every window.
- * Deterministic priority when windows collide: snow (24 Dec-1 Jan),
+ * Deterministic priority when windows collide: New Year fireworks
+ * (31 Dec-1 Jan, overriding the snow window), snow (24-30 Dec),
  * birthday fireworks (31 Aug), major religious festivals (Easter,
  * CNY, Eid, Deepavali, Vesak, Nyepi), national days (SG 9 Aug,
  * Indonesia 17 Aug, US 4 Jul), then cultural observances (Mid-Autumn,
@@ -278,7 +279,8 @@ export function seasonalShaderForDate(date: Date): SeasonalShaderId | null {
   const day = date.getDate();
   const today = dayNumber(date);
 
-  if ((month === 12 && day >= 24) || (month === 1 && day === 1)) return "snow";
+  if ((month === 12 && day === 31) || (month === 1 && day === 1)) return "fireworks";
+  if (month === 12 && day >= 24) return "snow";
   if (month === 8 && day === 31) return "fireworks";
 
   const easter = dayNumber(easterSunday(date.getFullYear()));

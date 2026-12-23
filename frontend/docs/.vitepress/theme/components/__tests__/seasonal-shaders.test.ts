@@ -11,16 +11,17 @@ import {
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day, 12);
 
 describe("seasonalShaderForDate", () => {
-  it("snow from 24 Dec through 1 Jan inclusive, across the year boundary", () => {
+  it("snow 24-30 Dec, then New Year fireworks override through 1 Jan", () => {
     expect(seasonalShaderForDate(d(2026, 12, 23))).toBeNull();
     expect(seasonalShaderForDate(d(2026, 12, 24))).toBe("snow");
     expect(seasonalShaderForDate(d(2026, 12, 25))).toBe("snow");
-    expect(seasonalShaderForDate(d(2026, 12, 31))).toBe("snow");
-    expect(seasonalShaderForDate(d(2027, 1, 1))).toBe("snow");
+    expect(seasonalShaderForDate(d(2026, 12, 30))).toBe("snow");
+    expect(seasonalShaderForDate(d(2026, 12, 31))).toBe("fireworks");
+    expect(seasonalShaderForDate(d(2027, 1, 1))).toBe("fireworks");
     expect(seasonalShaderForDate(d(2027, 1, 2))).toBeNull();
   });
 
-  it("fireworks only on 31 Aug", () => {
+  it("birthday fireworks on 31 Aug", () => {
     expect(seasonalShaderForDate(d(2026, 8, 30))).toBeNull();
     expect(seasonalShaderForDate(d(2026, 8, 31))).toBe("fireworks");
     expect(seasonalShaderForDate(d(2026, 9, 1))).toBeNull();
@@ -184,6 +185,9 @@ describe("expanded SG/CN/US/ID seasonal set", () => {
     expect(seasonalShaderForDate(d(2029, 2, 14))).toBe("coins");
     // Deepavali window reaches Halloween 2035: Deepavali wins.
     expect(seasonalShaderForDate(d(2035, 10, 31))).toBe("deepavali");
+    // New Year fireworks outrank the snow window on 31 Dec/1 Jan.
+    expect(seasonalShaderForDate(d(2033, 12, 31))).toBe("fireworks");
+    expect(seasonalShaderForDate(d(2034, 1, 1))).toBe("fireworks");
   });
 
   it("movable tables expire instead of guessing beyond 2035", () => {

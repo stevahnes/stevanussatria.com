@@ -173,7 +173,8 @@ describe("ShaderBackground", () => {
 
   it.each([
     [new Date(2026, 11, 25, 12), "Snowfall"],
-    [new Date(2027, 0, 1, 12), "Snowfall"],
+    [new Date(2026, 11, 31, 12), "Fireworks"],
+    [new Date(2027, 0, 1, 12), "Fireworks"],
     [new Date(2026, 7, 31, 12), "Fireworks"],
     [new Date(2026, 3, 5, 12), "Easter"],
     [new Date(2027, 1, 6, 12), "Prosperity"],
