@@ -93,7 +93,4 @@ export function generateOnePageStandardPDF(
     OnePageStandard,
     A4Parameters,
   );
-
-  // View PDF
-  jsPDFInstance.output("dataurlnewwindow");
 }

@@ -9,7 +9,8 @@ import {
   writeCenter,
 } from "../../../../utils";
 import { DEFAULT_LINE_HEIGHT } from "../../constants/one-page-standard.constants";
-import { trimEnd, trimStart } from "lodash";
+import trimEnd from "lodash/trimEnd.js";
+import trimStart from "lodash/trimStart.js";
 
 export function constructCoreCompetenciesContent(
   competencies: string[],

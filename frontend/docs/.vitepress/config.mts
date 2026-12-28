@@ -1,6 +1,7 @@
 import { defineConfig } from "vitepress";
 import tailwindcss from "@tailwindcss/vite";
 import { ViteImageOptimizer } from "vite-plugin-image-optimizer";
+import { writeResumePdf } from "./resume-pdf";
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
@@ -600,6 +601,10 @@ export default defineConfig({
     footer: {
       copyright: `Copyright © ${new Date().getFullYear()} Stevanus Satria | Powered by VitePress`,
     },
+  },
+
+  buildEnd(siteConfig) {
+    writeResumePdf(siteConfig.srcDir, siteConfig.outDir);
   },
 
   vite: {

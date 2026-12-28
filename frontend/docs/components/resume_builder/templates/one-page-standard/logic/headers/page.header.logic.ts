@@ -1,5 +1,5 @@
 import jsPDF from "jspdf";
-import { toUpper } from "lodash";
+import toUpper from "lodash/toUpper.js";
 import { FormatParameters, Header, Standard } from "../../../../models";
 import { Cursor } from "../../../../class";
 import { enterAndCheckMargin, FontStyle, updateFontAndSize, writeCenter } from "../../../../utils";

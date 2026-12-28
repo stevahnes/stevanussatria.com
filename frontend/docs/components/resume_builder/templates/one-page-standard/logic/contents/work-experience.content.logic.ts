@@ -15,7 +15,10 @@ import {
   DEFAULT_LINE_HEIGHT,
   UNDEFINED_PERIOD_END,
 } from "../../constants/one-page-standard.constants";
-import { startCase, toUpper, trimEnd, upperFirst } from "lodash";
+import startCase from "lodash/startCase.js";
+import toUpper from "lodash/toUpper.js";
+import trimEnd from "lodash/trimEnd.js";
+import upperFirst from "lodash/upperFirst.js";
 
 export function constructWorkExperienceContent(
   works: Work[],
