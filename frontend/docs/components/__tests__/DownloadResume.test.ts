@@ -5,25 +5,31 @@ import DownloadResume from "../DownloadResume.vue";
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
 const mockSave = vi.fn();
+const mockCreateObjectURL = vi.fn().mockReturnValue("blob:resume");
+const mockRevokeObjectURL = vi.fn();
+const clickedAnchors: HTMLAnchorElement[] = [];
+const originalCreateObjectURL = URL.createObjectURL.bind(URL);
+const originalRevokeObjectURL = URL.revokeObjectURL.bind(URL);
+let clickSpy: { mockRestore: () => void } | undefined;
 const mockOutput = vi.fn().mockReturnValue(new Blob(["pdf"], { type: "application/pdf" }));
 
 vi.mock("jspdf", () => ({
-  default: vi.fn().mockImplementation(() => ({
-    setFont: vi.fn(),
-    setFontSize: vi.fn(),
-    text: vi.fn(),
-    line: vi.fn(),
-    addPage: vi.fn(),
-    setLineWidth: vi.fn(),
-    splitTextToSize: vi.fn().mockReturnValue([]),
-    output: mockOutput,
-    save: mockSave,
-    internal: { pageSize: { getWidth: () => 210, getHeight: () => 297 } },
-    getStringUnitWidth: vi.fn().mockReturnValue(100),
-    setTextColor: vi.fn(),
-    setDrawColor: vi.fn(),
-    textWithLink: vi.fn(),
-  })),
+  default: class MockJsPDF {
+    setFont = vi.fn();
+    setFontSize = vi.fn();
+    text = vi.fn();
+    line = vi.fn();
+    addPage = vi.fn();
+    setLineWidth = vi.fn();
+    splitTextToSize = vi.fn().mockReturnValue([]);
+    output = mockOutput;
+    save = mockSave;
+    internal = { pageSize: { getWidth: () => 210, getHeight: () => 297 } };
+    getStringUnitWidth = vi.fn().mockReturnValue(100);
+    setTextColor = vi.fn();
+    setDrawColor = vi.fn();
+    textWithLink = vi.fn();
+  },
 }));
 
 vi.mock("../resume_builder/mapper", () => ({
@@ -71,11 +77,26 @@ describe("DownloadResume", () => {
     vi.useFakeTimers();
     mockSave.mockClear();
     mockOutput.mockClear();
+    mockCreateObjectURL.mockClear().mockReturnValue("blob:resume");
+    mockRevokeObjectURL.mockClear();
+    clickedAnchors.length = 0;
+    // Stub the object-URL + anchor-click download path without replacing
+    // the URL constructor (dynamic imports in the component need it).
+    URL.createObjectURL = mockCreateObjectURL;
+    URL.revokeObjectURL = mockRevokeObjectURL;
+    clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clickedAnchors.push(this);
+    });
   });
 
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    clickSpy?.mockRestore();
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
     // Remove any leftover .vp-doc elements
     document.querySelectorAll(".vp-doc").forEach(el => el.parentNode?.removeChild(el));
   });
@@ -124,11 +145,47 @@ describe("DownloadResume", () => {
 
   // ── downloadResume guard: empty markdown ─────────────────────────────────────
 
-  it("does not call jsPDF.save when no .vp-doc exists (resumeMarkdown empty)", async () => {
+  it("does not download when no .vp-doc exists (resumeMarkdown empty)", async () => {
     // No seedVpDoc → extractResumeContent finds nothing → resumeMarkdown = ""
     const wrapper = await mountReady();
     await clickAndSettle(wrapper);
     expect(mockSave).not.toHaveBeenCalled();
+    expect(mockOutput).not.toHaveBeenCalled();
+  });
+
+  // ── Same-tab download (no about:blank tab) ───────────────────────────────────
+
+  it("downloads via a same-tab anchor named Stevanus SATRIA.pdf, never doc.save", async () => {
+    const cleanup = seedVpDoc("<p>Content</p>");
+    const wrapper = await mountReady();
+    await clickAndSettle(wrapper);
+    await vi.waitFor(() => expect(clickedAnchors).toHaveLength(1));
+
+    expect(mockOutput).toHaveBeenCalledWith("blob");
+    expect(mockSave).not.toHaveBeenCalled();
+    expect(clickedAnchors).toHaveLength(1);
+    expect(clickedAnchors[0].getAttribute("href")).toBe("blob:resume");
+    expect(clickedAnchors[0].download).toBe("Stevanus SATRIA.pdf");
+    expect(clickedAnchors[0].target).toBe("");
+    expect(clickedAnchors[0].getAttribute("target")).toBeNull();
+    // Temporary anchor is removed from the DOM after the click.
+    expect(clickedAnchors[0].parentNode).toBeNull();
+
+    vi.advanceTimersByTime(1000);
+    expect(mockRevokeObjectURL).toHaveBeenCalledWith("blob:resume");
+    cleanup();
+  });
+
+  it("honours a custom filename on the download anchor", async () => {
+    mockCreateObjectURL.mockReturnValue("blob:custom");
+    const cleanup = seedVpDoc("<p>Content</p>");
+    const wrapper = await mountReady({ filename: "Custom Name.pdf" });
+    await clickAndSettle(wrapper);
+    await vi.waitFor(() => expect(clickedAnchors).toHaveLength(1));
+
+    expect(clickedAnchors[0].download).toBe("Custom Name.pdf");
+    expect(clickedAnchors[0].getAttribute("target")).toBeNull();
+    cleanup();
   });
 
   // ── extractResumeContent: filtering ─────────────────────────────────────────
