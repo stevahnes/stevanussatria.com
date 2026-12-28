@@ -39,7 +39,7 @@ onMounted(async () => {
     // Try multiple approaches with increasing delays
     const attemptDownload = (attempt = 1) => {      
       // Method 1: Try DOM query
-      const downloadBtn = document.querySelector('button[data-download-resume]')
+      const downloadBtn = document.querySelector('[data-download-resume]')
       if (downloadBtn) {
         downloadBtn.click()
         return

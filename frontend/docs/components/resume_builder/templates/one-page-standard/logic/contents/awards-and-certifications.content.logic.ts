@@ -15,7 +15,8 @@ import {
   DEFAULT_LINE_HEIGHT,
   AWARDS_AND_CERTS_DATE_WIDTH,
 } from "../../constants/one-page-standard.constants";
-import { trimEnd, upperFirst } from "lodash";
+import trimEnd from "lodash/trimEnd.js";
+import upperFirst from "lodash/upperFirst.js";
 
 export function constructAwardsAndCertificationsContent(
   awardsAndCertifications: AwardsAndCertification[],

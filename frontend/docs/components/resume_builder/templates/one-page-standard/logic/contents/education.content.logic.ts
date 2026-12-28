@@ -12,7 +12,8 @@ import {
   DEFAULT_LINE_HEIGHT,
   UNDEFINED_PERIOD_END,
 } from "../../constants/one-page-standard.constants";
-import { startCase, toUpper } from "lodash";
+import startCase from "lodash/startCase.js";
+import toUpper from "lodash/toUpper.js";
 
 export function constructEducationContent(
   educations: Education[],
