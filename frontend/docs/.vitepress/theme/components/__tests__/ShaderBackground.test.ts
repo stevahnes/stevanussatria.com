@@ -410,6 +410,10 @@ describe("ShaderBackground (WebGL lifecycle)", () => {
 
   beforeEach(() => {
     sessionStorage.clear();
+    // Ordinary day so a seasonal shader never overrides the stored choice
+    // or adds a sixth fragment shader (e.g. snowfall on 24-30 Dec).
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 22, 12));
     const { gl } = createMockGLContext();
     mockGL = gl;
 
@@ -440,6 +444,7 @@ describe("ShaderBackground (WebGL lifecycle)", () => {
     window.requestIdleCallback = origRequestIdleCallback;
     window.cancelAnimationFrame = origCancelAnimationFrame;
     sessionStorage.clear();
+    vi.useRealTimers();
   });
 
   function fireIdleCallbacks() {

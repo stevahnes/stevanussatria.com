@@ -8,7 +8,6 @@ import { useData } from "vitepress";
 interface Props {
   filename?: string;
   buttonText?: string;
-  openInNewTab?: boolean;
 }
 
 interface HTMLTagProcessor {
@@ -30,7 +29,6 @@ const PDF_CONFIG = {
 const props = withDefaults(defineProps<Props>(), {
   filename: DEFAULT_FILENAME,
   buttonText: DEFAULT_BUTTON_TEXT,
-  openInNewTab: false,
 });
 
 // --- State ---
@@ -154,19 +152,15 @@ const extractResumeContent = (): void => {
   resumeMarkdown.value = getMarkdownFromHTML(contentClone);
 };
 
-const createPDFBlob = (doc: jsPDF): Blob => doc.output("blob");
-
-const openPDFInNewTab = (doc: jsPDF): void => {
-  const pdfBlob = createPDFBlob(doc);
-  const pdfUrl = URL.createObjectURL(pdfBlob);
+// Same-tab download via a temporary anchor with no target. jsPDF's
+// doc.save() delegates to FileSaver, whose fallback opens a new tab first
+// and leaves an about:blank tab behind after the download.
+const downloadPDF = (doc: jsPDF): void => {
+  const pdfUrl = URL.createObjectURL(doc.output("blob"));
 
   const link = document.createElement("a");
-  Object.assign(link, {
-    href: pdfUrl,
-    target: "_blank",
-    rel: "noopener noreferrer",
-    download: props.filename,
-  });
+  link.href = pdfUrl;
+  link.download = props.filename;
 
   document.body.appendChild(link);
   link.click();
@@ -174,10 +168,6 @@ const openPDFInNewTab = (doc: jsPDF): void => {
 
   // Clean up the URL object after a delay
   setTimeout(() => URL.revokeObjectURL(pdfUrl), URL_REVOKE_DELAY);
-};
-
-const savePDFDirectly = (doc: jsPDF): void => {
-  doc.save(props.filename);
 };
 
 // --- Main Functions ---
@@ -229,11 +219,7 @@ const downloadResume = async (): Promise<void> => {
     const doc = new jsPDF(PDF_CONFIG);
     const cursor = new Cursor(0, 0, OnePageStandard.HEADER_FONT_SIZE);
     generateOnePageStandardPDF(resume, doc, cursor);
-    if (props.openInNewTab) {
-      openPDFInNewTab(doc);
-    } else {
-      savePDFDirectly(doc);
-    }
+    downloadPDF(doc);
   } catch (error) {
     pdfModulesPromise = null;
     console.error("Error generating PDF:", error);
