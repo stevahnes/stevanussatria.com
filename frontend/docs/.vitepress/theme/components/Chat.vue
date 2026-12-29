@@ -11,6 +11,16 @@ import {
   type AdvocadoFeature,
   type AdvocadoToolCall,
 } from "./advocado-actions";
+import {
+  isNudgeCoolingDown,
+  loadFamiliarity,
+  recordDismissal,
+  recordEngagement,
+  recordNudgeShown,
+  recordVisit,
+  saveFamiliarity,
+  type AdvocadoFamiliarity,
+} from "./advocado-familiarity";
 
 // Model output is untrusted: escape any raw HTML it emits so v-html only
 // ever renders markup generated from Markdown itself.
@@ -75,6 +85,18 @@ const lastFailedMessage = ref<string | null>(null);
 const suggestionsThisSession = ref(0);
 const suggestedFeatures = ref<Set<AdvocadoFeature>>(new Set());
 const nudgeFeature = ref<AdvocadoFeature | null>(null);
+
+// Familiarity lives in localStorage only: repeat visitors who dismiss the
+// nudge or already chat with Advocado get escalating quiet periods instead
+// of a nudge every session. See advocado-familiarity.ts for cooldowns.
+let familiarity: AdvocadoFamiliarity | null = null;
+
+const updateFamiliarity = (
+  update: (record: AdvocadoFamiliarity, now: number) => AdvocadoFamiliarity,
+): void => {
+  familiarity = update(familiarity ?? loadFamiliarity(localStorage), Date.now());
+  saveFamiliarity(localStorage, familiarity);
+};
 
 // --- DOM Refs ---
 const inputRef = ref<HTMLTextAreaElement | null>(null);
@@ -335,6 +357,10 @@ const executeToolCall = async (
 const sendMessage = async (): Promise<void> => {
   if (!userInput.value.trim()) return;
 
+  // Chatting with Advocado marks familiarity: no discovery nudges for a
+  // long while after this, across sessions.
+  updateFamiliarity(recordEngagement);
+
   const userText = userInput.value;
   lastFailedMessage.value = null;
 
@@ -554,6 +580,9 @@ const nudgeFeatureForPath = (path: string): AdvocadoFeature => {
 const maybeShowNudge = (): void => {
   if (isMiniChat.value || nudgeFeature.value) return;
   if (sessionStorage.getItem("advocadoNudgeDone")) return;
+  // Familiar visitors in a dismissal/engagement cooldown stay un-nudged.
+  familiarity ??= loadFamiliarity(localStorage);
+  if (isNudgeCoolingDown(familiarity, Date.now())) return;
   // Already engaged if the visitor has sent a message this session. The
   // greeting alone is persisted too, so check for a user role specifically.
   try {
@@ -563,6 +592,7 @@ const maybeShowNudge = (): void => {
     /* ignore malformed saved history */
   }
   nudgeFeature.value = nudgeFeatureForPath(window.location.pathname);
+  updateFamiliarity(recordNudgeShown);
 };
 
 const finishNudge = (): void => {
@@ -570,10 +600,14 @@ const finishNudge = (): void => {
   nudgeFeature.value = null;
 };
 
-const dismissNudge = (): void => finishNudge();
+const dismissNudge = (): void => {
+  updateFamiliarity(recordDismissal);
+  finishNudge();
+};
 
 const acceptNudge = (): void => {
   const feature = nudgeFeature.value;
+  updateFamiliarity(recordEngagement);
   finishNudge();
   if (!feature) return;
   if (!isMiniChat.value) toggleMiniChat();
@@ -621,6 +655,12 @@ onMounted(async () => {
 
   window.addEventListener("activateChat", handleChatActivation);
   window.addEventListener("keydown", handleGlobalKeydown);
+
+  // Count one familiarity visit per browser session, not per page view.
+  if (!sessionStorage.getItem("advocadoVisitCounted")) {
+    sessionStorage.setItem("advocadoVisitCounted", "true");
+    updateFamiliarity(recordVisit);
+  }
 
   // Browsing signals for the discovery nudge: time on page, deep scroll, or
   // a second page this session. Never on load, never after engagement.

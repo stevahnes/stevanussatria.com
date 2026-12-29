@@ -826,6 +826,100 @@ describe("Chat", () => {
     }
   });
 
+  it("dismissing the nudge records familiarity for future sessions", async () => {
+    vi.useFakeTimers();
+    try {
+      wrapper = mount(Chat);
+      await vi.advanceTimersByTimeAsync(51000);
+      expect(wrapper.find(".advocado-nudge").exists()).toBe(true);
+
+      await wrapper.find(".advocado-nudge .discovery-dismiss").trigger("click");
+      const stored = JSON.parse(localStorage.getItem("advocadoFamiliarity.v1") || "{}") as {
+        visits: number;
+        nudgesShown: number;
+        dismissals: number;
+        lastDismissedAt: number;
+      };
+      expect(stored.visits).toBe(1);
+      expect(stored.nudgesShown).toBe(1);
+      expect(stored.dismissals).toBe(1);
+      expect(stored.lastDismissedAt).toBeGreaterThan(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("familiar visitors in cooldown are not nudged again", async () => {
+    const day = 24 * 60 * 60 * 1000;
+    localStorage.setItem(
+      "advocadoFamiliarity.v1",
+      JSON.stringify({
+        visits: 5,
+        lastVisitAt: Date.now() - day,
+        nudgesShown: 1,
+        lastNudgeAt: Date.now() - day,
+        dismissals: 1,
+        lastDismissedAt: Date.now() - day,
+        engagedAt: null,
+      }),
+    );
+    vi.useFakeTimers();
+    try {
+      wrapper = mount(Chat);
+      await vi.advanceTimersByTimeAsync(51000);
+      expect(wrapper.find(".advocado-nudge").exists()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("engaged visitors are not nudged, expired cooldowns nudge again", async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const seed = (patch: Record<string, unknown>) =>
+      localStorage.setItem(
+        "advocadoFamiliarity.v1",
+        JSON.stringify({
+          visits: 3,
+          lastVisitAt: Date.now() - day,
+          nudgesShown: 0,
+          lastNudgeAt: null,
+          dismissals: 0,
+          lastDismissedAt: null,
+          engagedAt: null,
+          ...patch,
+        }),
+      );
+    vi.useFakeTimers();
+    try {
+      seed({ engagedAt: Date.now() - 30 * day });
+      wrapper = mount(Chat);
+      await vi.advanceTimersByTimeAsync(51000);
+      expect(wrapper.find(".advocado-nudge").exists()).toBe(false);
+      wrapper.unmount();
+      sessionStorage.clear();
+
+      // First dismissal was 8 days ago: the 7 day cooldown has expired.
+      seed({ dismissals: 1, lastDismissedAt: Date.now() - 8 * day });
+      wrapper = mount(Chat);
+      await vi.advanceTimersByTimeAsync(51000);
+      expect(wrapper.find(".advocado-nudge").exists()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("corrupt familiarity storage falls back to first-visit behaviour", async () => {
+    localStorage.setItem("advocadoFamiliarity.v1", "not json {");
+    vi.useFakeTimers();
+    try {
+      wrapper = mount(Chat);
+      await vi.advanceTimersByTimeAsync(51000);
+      expect(wrapper.find(".advocado-nudge").exists()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("nudge is absolutely anchored so it cannot shift the FAB sideways", () => {
     // Regression: the nudge used to be in flow, widening the fixed
     // container and pushing the left-aligned FAB leftwards.
