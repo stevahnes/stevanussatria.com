@@ -88,7 +88,7 @@ features:
   - icon: { src: /gear/hario.webp }
     title: Polaris
     details: HARIO Polaris Coffee Scale
-  - icon: { src: /gear/femobook.webp }
+  - icon: { dark: "/gear/femobook-dark.webp", light: "/gear/femobook-light.webp" }
     title: Turbo
     details: Femobook A5 Electric Coffee Grinder
   - icon: { src: /gear/porlex.webp }
