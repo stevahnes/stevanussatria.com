@@ -242,11 +242,17 @@ const flightData: FlightRecord[] = [
   ["2026-08-25", "23:55:00", "SIN", "BRU", "SQ304", "SQ"],
   ["2026-09-15", "10:35:00", "MAN", "SIN", "SQ301", "SQ"],
 
-  // 2027 flights (upcoming; times in UTC like the rest of this dataset)
+  // 2027 flights (upcoming; times in UTC like the rest of this dataset.
+  // Future rows stay off the map and out of its statistics until their
+  // date arrives in Singapore, see components/flight-visibility.ts)
   ["2027-01-01", "15:00:00", "SIN", "ICN", "TW162", "TW"],
   ["2027-01-06", "05:10:00", "GMP", "CJU", "KE1127", "KE"],
   ["2027-01-10", "09:45:00", "CJU", "SIN", "TW165", "TW"],
   ["2027-01-18", "14:20:00", "SIN", "SFO", "UA28", "UA"],
+  // UA2192 Sat 23 Jan 10:05 SFO -> 12:22 SEA local (18:05 UTC)
+  ["2027-01-23", "18:05:00", "SFO", "SEA", "UA2192", "UA", null, "Economy Flexible"],
+  // UA2016 Sun 24 Jan 19:28 SEA -> 21:50 SFO local (03:28 UTC on 25 Jan)
+  ["2027-01-25", "03:28:00", "SEA", "SFO", "UA2016", "UA", null, "Economy Flexible"],
   ["2027-01-31", "06:40:00", "SFO", "SIN", "UA1", "UA"],
 ].map(createFlight);
 </script>

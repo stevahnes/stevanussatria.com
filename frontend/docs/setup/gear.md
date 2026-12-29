@@ -88,6 +88,9 @@ features:
   - icon: { src: /gear/hario.webp }
     title: Polaris
     details: HARIO Polaris Coffee Scale
+  - icon: { src: /gear/femobook.webp }
+    title: Turbo
+    details: Femobook A5 Electric Coffee Grinder
   - icon: { src: /gear/porlex.webp }
     title: Porlex
     details: Porlex Mini II Hand Grinder
@@ -98,6 +101,9 @@ features:
     title: Classico
     details: Nespresso Essenza Mini
   - icon: { src: /gear/hario.webp }
-    title: V60
-    details: Hario V60 Craft Coffee Set
+    title: Switcheroo
+    details: Hario V60 Ceramic Immersion Dripper Switch
+  - icon: { dark: "/gear/timemore-dark.webp", light: "/gear/timemore-light.webp" }
+    title: Pressley
+    details: Timemore French Press (White)
 ---

@@ -115,8 +115,8 @@ export function buildFlightSection(content: string): string {
   return [
     "## skyline.md (flight map)",
     "",
-    `Steve's Skyline page maps ${flights.length} flights from ${flights[0].date} to ${flights[flights.length - 1].date} across ${airports.size} airports. Most frequent routes: ${topRoutes}.`,
-    "Every flight in the dataset, chronological (times UTC). Use the current date to tell recent from upcoming; the last rows are the latest and upcoming flights:",
+    `Steve's Skyline flight dataset holds ${flights.length} flights from ${flights[0].date} to ${flights[flights.length - 1].date} across ${airports.size} airports. Most frequent routes: ${topRoutes}.`,
+    "Every flight in the dataset, chronological (times UTC). Rows dated after today are upcoming, not yet flown: the map hides them and excludes them from its statistics until their date arrives in Singapore, so never count or describe a future row as flown. Use the current date to tell recent from upcoming; the last rows are the latest and upcoming flights:",
     "",
     ...lines,
   ].join("\n");

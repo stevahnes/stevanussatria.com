@@ -9,7 +9,8 @@ import {
   LControlZoom,
 } from "@vue-leaflet/vue-leaflet";
 import "leaflet/dist/leaflet.css";
-import { ref, computed, watch, nextTick, onMounted } from "vue";
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from "vue";
+import { visibleFlights } from "./flight-visibility";
 import { useData } from "vitepress";
 import type { Map as LeafletMap } from "leaflet";
 import type * as LeafletTypes from "leaflet";
@@ -117,6 +118,14 @@ const AIRPORT_COORDINATES: Record<string, Omit<Airport, "flightCount" | "display
     lng: -122.379,
     name: "San Francisco International Airport",
     city: "San Francisco",
+    country: "USA",
+  },
+  SEA: {
+    code: "SEA",
+    lat: 47.4502,
+    lng: -122.3088,
+    name: "Seattle-Tacoma International Airport",
+    city: "Seattle",
     country: "USA",
   },
   DXB: {
@@ -375,6 +384,14 @@ const props = withDefaults(defineProps<Props>(), {
   height: "100%",
 });
 
+// Future flights are in the dataset ahead of time but stay off the map,
+// out of the airport pins and out of every statistic until their date
+// arrives in Singapore. Refreshed on mount and hourly so a page left open
+// across midnight in Singapore reveals that day's flight.
+const now = ref(new Date());
+const shownFlights = computed<FlightData[]>(() => visibleFlights(props.flights, now.value));
+let nowTimer: ReturnType<typeof setInterval> | undefined;
+
 // --- State ---
 const L = ref<typeof LeafletTypes | null>(null);
 const isLeafletLoaded = ref<boolean>(false);
@@ -504,7 +521,7 @@ const createCurvedPath = (from: [number, number], to: [number, number]): [number
 const routes = computed<Route[]>(() => {
   const routeMap = new Map<string, Route>();
 
-  for (const flight of props.flights) {
+  for (const flight of shownFlights.value) {
     if (!AIRPORT_COORDINATES[flight.origin] || !AIRPORT_COORDINATES[flight.destination]) {
       console.warn(
         `Skipping flight with invalid airport codes: ${flight.origin} -> ${flight.destination}`,
@@ -629,7 +646,7 @@ const airports = computed<Airport[]>(() => {
   const wrappedAirports = new Set<string>();
 
   // Process flights and identify connections
-  for (const flight of props.flights) {
+  for (const flight of shownFlights.value) {
     if (!AIRPORT_COORDINATES[flight.origin] || !AIRPORT_COORDINATES[flight.destination]) continue;
 
     connectedAirports.add(flight.origin);
@@ -734,7 +751,7 @@ const zoomLevels = computed<ZoomLevels>(() => {
 });
 
 const statistics = computed<Statistics>(() => ({
-  totalFlights: props.flights.length,
+  totalFlights: shownFlights.value.length,
   uniqueRoutes: routes.value.length,
   airportsVisited: airports.value.length,
   countriesVisited: new Set(airports.value.map(a => a.country)).size,
@@ -826,6 +843,13 @@ watch([clientSideTheme, isDark], async () => {
 
 // --- Lifecycle ---
 onMounted(async () => {
+  now.value = new Date();
+  nowTimer = setInterval(
+    () => {
+      now.value = new Date();
+    },
+    60 * 60 * 1000,
+  );
   isClient.value = true;
   clientSideTheme.value = true;
 
@@ -841,6 +865,10 @@ onMounted(async () => {
       console.error("Failed to load Leaflet:", error);
     }
   }
+});
+
+onUnmounted(() => {
+  if (nowTimer) clearInterval(nowTimer);
 });
 </script>
 

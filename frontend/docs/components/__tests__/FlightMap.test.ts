@@ -969,4 +969,38 @@ describe("FlightMap", () => {
     expect(vm.isZooming).toBe(false);
     vi.useRealTimers();
   });
+
+  // ── Future flights ────────────────────────────────────────────────────────
+
+  it("hides future flights from routes, airports and statistics until their Singapore date", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-29T02:00:00Z")); // 29 Dec 2026 SGT
+    const flights = [
+      makeFlight("SIN", "CGK"),
+      makeFlight("SFO", "SEA", { date: "2027-01-23", flightNumber: "UA2192" }),
+    ];
+    const wrapper = mount(FlightMap, { props: { flights } });
+    await flushPromises();
+    const vm = wrapper.vm as unknown as {
+      routes: Array<{ from: string; to: string }>;
+      airports: Array<{ displayCode: string }>;
+      statistics: { totalFlights: number; uniqueRoutes: number };
+    };
+    expect(vm.statistics.totalFlights).toBe(1);
+    expect(vm.statistics.uniqueRoutes).toBe(1);
+    expect(vm.routes.map(route => route.to)).not.toContain("SEA");
+    expect(vm.airports.map(airport => airport.displayCode)).not.toContain("SEA");
+
+    // Same component, clock moved to the flight date in Singapore.
+    vi.setSystemTime(new Date("2027-01-22T16:00:00Z")); // 23 Jan 2027 SGT
+    const later = mount(FlightMap, { props: { flights } });
+    await flushPromises();
+    const laterVm = later.vm as unknown as {
+      statistics: { totalFlights: number };
+      airports: Array<{ displayCode: string }>;
+    };
+    expect(laterVm.statistics.totalFlights).toBe(2);
+    expect(laterVm.airports.map(airport => airport.displayCode)).toContain("SEA");
+    vi.useRealTimers();
+  });
 });
