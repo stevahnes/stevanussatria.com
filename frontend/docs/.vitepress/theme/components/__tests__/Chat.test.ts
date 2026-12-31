@@ -118,7 +118,17 @@ describe("Chat", () => {
     expect(suggestionBtns.length).toBeGreaterThanOrEqual(5);
   });
 
-  it("sets userInput when a suggestion is clicked", async () => {
+  it("auto-sends a compact suggestion when clicked", async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      body: new ReadableStream({
+        start(ctrl) {
+          ctrl.close();
+        },
+      }),
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
     wrapper = mount(Chat);
     await flushPromises();
     await wrapper.find(".chat-fab").trigger("click");
@@ -128,8 +138,54 @@ describe("Chat", () => {
       .filter(b => !b.attributes("aria-label") && b.text().trim().length > 10);
     const firstText = suggestionBtns[0].text().trim();
     await suggestionBtns[0].trigger("click");
+    await flushPromises();
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringContaining("/chat"),
+      expect.objectContaining({
+        method: "POST",
+        body: expect.stringContaining(firstText),
+      }),
+    );
+    expect(wrapper.find("textarea").element.value).toBe("");
+  });
+
+  it("auto-sends an expanded carousel suggestion without double-sending while loading", async () => {
+    let resolveFetch: (value: unknown) => void = () => {};
+    const mockFetch = vi.fn().mockImplementation(
+      () =>
+        new Promise(resolve => {
+          resolveFetch = resolve;
+        }),
+    );
+    vi.stubGlobal("fetch", mockFetch);
+
+    seedExpandedSession();
+    wrapper = mount(Chat);
+    await flushPromises();
+    await wrapper.find(".chat-fab").trigger("click");
+    await flushPromises();
     await wrapper.vm.$nextTick();
-    expect(wrapper.find("textarea").element.value).toBe(firstText);
+
+    const suggestionBtns = wrapper
+      .findAll("button")
+      .filter(b => !b.attributes("aria-label") && b.text().trim().length > 10);
+    await suggestionBtns[0].trigger("click");
+    await wrapper.vm.$nextTick();
+    await suggestionBtns[1].trigger("click");
+    await flushPromises();
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    resolveFetch({
+      ok: true,
+      body: new ReadableStream({
+        start(ctrl) {
+          ctrl.close();
+        },
+      }),
+    });
+    await flushPromises();
   });
 
   it("renders a textarea for user input in compact mode", async () => {
