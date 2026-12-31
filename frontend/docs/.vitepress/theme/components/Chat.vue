@@ -63,6 +63,7 @@ const INITIAL_GREETING = "Hi! What would you like to learn about Steve today?";
 const PROMPT_SUGGESTIONS = [
   "Tell me about Steve's background",
   "Show me Steve's projects",
+  "What services does Steve offer?",
   "Show me his flight map",
   "Show me something hidden",
   "How can I contact Steve?",
@@ -548,8 +549,8 @@ const handleChatActivation = (event: ChatActivationEvent): void => {
   }
 };
 
-const setSuggestion = (suggestion: string, event?: MouseEvent | PointerEvent): void => {
-  userInput.value = suggestion;
+const sendSuggestion = (suggestion: string, event?: MouseEvent | PointerEvent): void => {
+  if (loading.value) return;
 
   if (event?.currentTarget) {
     (event.currentTarget as HTMLElement).scrollIntoView({
@@ -559,12 +560,8 @@ const setSuggestion = (suggestion: string, event?: MouseEvent | PointerEvent): v
     });
   }
 
-  void nextTick(() => {
-    resizeTextarea();
-    if (!isMobileDevice()) {
-      inputRef.value?.focus({ preventScroll: true });
-    }
-  });
+  userInput.value = suggestion;
+  void sendMessage();
 };
 
 // --- Proactive discovery nudge (unengaged browsing) ---
@@ -821,7 +818,8 @@ watch(
                     '!bg-gray-50 !text-gray-700 !border-gray-200 hover:!bg-gray-100',
                   ),
                 ]"
-                @click="setSuggestion(suggestion)"
+                :disabled="loading"
+                @click="sendSuggestion(suggestion)"
               >
                 {{ suggestion }}
               </button>
@@ -1151,7 +1149,7 @@ watch(
                 ),
               ]"
               :disabled="loading"
-              @click="setSuggestion(suggestion, $event)"
+              @click="sendSuggestion(suggestion, $event)"
             >
               {{ suggestion }}
             </button>

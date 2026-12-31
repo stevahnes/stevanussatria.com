@@ -6,6 +6,7 @@
 - [Home](https://www.stevanussatria.com/): profile, background and Advocado, an AI assistant who can email Steve on a visitor's behalf
 - [Resume](https://www.stevanussatria.com/resume.html): experience and education
 - [Projects](https://www.stevanussatria.com/projects.html): side projects and open source
+- [Services](https://www.stevanussatria.com/services.html): fractional product management, product consulting and custom AI or workflow builds, soft-launching in 2027
 - [Milestones](https://www.stevanussatria.com/milestones.html): career and life timeline
 - [Recommendations](https://www.stevanussatria.com/recommendations.html): what colleagues say
 - [AMA](https://www.stevanussatria.com/ama.html): ask Steve anything via Advocado

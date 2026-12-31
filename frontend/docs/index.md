@@ -35,6 +35,9 @@ hero:
       text: Let's Chat
       link: "#chat"
     - theme: alt
+      text: Services
+      link: /services
+    - theme: alt
       text: Download Resume
       link: /resume?auto=true
 
@@ -83,5 +86,7 @@ Somewhere along the way, I realised the harder problem is rarely building the th
 I still build. My [Figma plugins](https://www.figma.com/@stevahnes) have reached **more than 40,000 users**. This site is **a product too, not a brochure**. It runs its own CI, audits itself with Lighthouse on every pull request, and scores well on security and performance checks. And if you want proof rather than claims, try Advocado, the AI assistant on this page. It can answer questions about me and email me on your behalf.
 
 Outside work, I cycle, practise yoga and Pilates, go to the gym, and run easy 30-minute runs. My longest ride was a [120 km loop around Singapore](https://www.strava.com/activities/11811566357), and my hardest was a triple climb in the Bay Area. During the COVID lockdowns, I recorded [30 piano covers in 30 days](https://soundcloud.com/stevanus-satria/sets/piano-covers). I track my **personal bests the same way I track product metrics**: to see whether I am improving, and to stay motivated when progress is slow.
+
+In 2027 I am also soft-launching [Services](/services): fractional product management and custom builds for a small number of teams that need senior product judgement and working software.
 
 If you are building products people should actually use, working on payments or integrations, or learning to move from engineering into product, I would love to talk. I mentor aspiring PMs too. Ask <ContactChatLink message="I'd like to get in touch with Steve!">Advocado</ContactChatLink> to help you get in touch.

@@ -11,6 +11,7 @@ export const ADVOCADO_PAGE_KEYS = [
   "home",
   "resume",
   "projects",
+  "services",
   "milestones",
   "recommendations",
   "bookshelf",
