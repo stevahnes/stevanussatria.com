@@ -63,7 +63,6 @@ const INITIAL_GREETING = "Hi! What would you like to learn about Steve today?";
 const PROMPT_SUGGESTIONS = [
   "Tell me about Steve's background",
   "Show me Steve's projects",
-  "What services does Steve offer?",
   "Show me his flight map",
   "Show me something hidden",
   "How can I contact Steve?",

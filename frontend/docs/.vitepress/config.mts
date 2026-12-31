@@ -184,7 +184,6 @@ export default defineConfig({
       { text: "Home", link: "/" },
       { text: "Resume", link: "/resume" },
       { text: "Projects", link: "/projects" },
-      { text: "Services", link: "/services" },
       { text: "Milestones", link: "/milestones" },
       { text: "Recommendations", link: "/recommendations" },
       {

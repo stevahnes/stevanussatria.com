@@ -6,7 +6,6 @@ export const ADVOCADO_PAGES = {
   home: "/",
   resume: "/resume",
   projects: "/projects",
-  services: "/services",
   milestones: "/milestones",
   recommendations: "/recommendations",
   bookshelf: "/bookshelf",
